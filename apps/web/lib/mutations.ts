@@ -1,6 +1,6 @@
 import { api } from "@/lib/api";
 import type { Country } from "@noodle/core/domain/destination";
-import type { OrderStatus } from "@noodle/core/domain/status";
+import type { JobStatus, OrderStatus } from "@noodle/core/domain/status";
 import type { StaffRole } from "@noodle/core/staff";
 
 const text = (fd: FormData, name: string) => String(fd.get(name) ?? "");
@@ -99,6 +99,8 @@ export const mutations = {
   shipFailed: (fd: FormData) => api.ship[":id"].fail.$post({ param: param(fd), json: { reason: text(fd, "reason") } }),
   returnOrder: (fd: FormData) => api.driver.orders[":id"].return.$post({ param: param(fd), json: { reason: text(fd, "reason") } }),
 
+  advanceFactoryDay: (fd: FormData) =>
+    api.factory.days[":date"].advance.$post({ param: day(fd), json: { from: text(fd, "from") as JobStatus } }),
   submitProduct: (fd: FormData) =>
     fd.get("id") ? multipart(api.factory.products[":id"].$url({ param: param(fd, "id") }), "PATCH", fd) : multipart(api.factory.products.$url(), "POST", fd),
 

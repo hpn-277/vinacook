@@ -20,7 +20,12 @@ const ORDER_TONE: Record<OrderStatus, [string, string]> = {
   failed: ["#FFE2E2", "#82181A"],
   cancelled: ["#F5F5F5", "#737373"],
 };
-const JOB_TONE: Record<JobStatus, [string, string]> = { producing: ORDER_TONE.in_production, received: ORDER_TONE.ready };
+const JOB_TONE: Record<JobStatus, [string, string]> = {
+  sent: ORDER_TONE.placed,
+  producing: ORDER_TONE.in_production,
+  shipping: ORDER_TONE.out_for_delivery,
+  received: ORDER_TONE.ready,
+};
 const PRODUCT_TONE: Record<ProductStatus, [string, string]> = { pending: ORDER_TONE.placed, approved: ORDER_TONE.delivered, rejected: ORDER_TONE.failed };
 
 function Pill({ label, tone }: { label: string; tone: [string, string] }) {

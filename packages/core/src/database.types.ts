@@ -337,7 +337,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "close_production_day":
+            "advance_factory_jobs":
+{ Args: { "p_date": string,"p_factory_id": number,"p_from": Database["public"]['Enums']["job_status"],"p_to": Database["public"]['Enums']["job_status"] }; Returns: number
+                           },
+"close_production_day":
 { Args: { "p_date": string }; Returns: undefined
                            },
 "commission_report":
@@ -370,7 +373,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "day_status": "open"|"closed","job_status": "producing"|"received","order_creator": "customer"|"sale"|"manager","order_status": "pending_review"|"placed"|"in_production"|"ready"|"assigned"|"out_for_delivery"|"delivered"|"failed"|"cancelled","payment_action": "paid"|"unpaid","payment_status": "unpaid"|"paid","product_status": "pending"|"approved"|"rejected","staff_role": "admin"|"manager"|"sale"|"factory"|"driver"
+            "day_status": "open"|"closed","job_status": "sent"|"producing"|"shipping"|"received","order_creator": "customer"|"sale"|"manager","order_status": "pending_review"|"placed"|"in_production"|"ready"|"assigned"|"out_for_delivery"|"delivered"|"failed"|"cancelled","payment_action": "paid"|"unpaid","payment_status": "unpaid"|"paid","product_status": "pending"|"approved"|"rejected","staff_role": "admin"|"manager"|"sale"|"factory"|"driver"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -490,7 +493,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "day_status": ["open", "closed"],"job_status": ["producing", "received"],"order_creator": ["customer", "sale", "manager"],"order_status": ["pending_review", "placed", "in_production", "ready", "assigned", "out_for_delivery", "delivered", "failed", "cancelled"],"payment_action": ["paid", "unpaid"],"payment_status": ["unpaid", "paid"],"product_status": ["pending", "approved", "rejected"],"staff_role": ["admin", "manager", "sale", "factory", "driver"]
+            "day_status": ["open", "closed"],"job_status": ["sent", "producing", "shipping", "received"],"order_creator": ["customer", "sale", "manager"],"order_status": ["pending_review", "placed", "in_production", "ready", "assigned", "out_for_delivery", "delivered", "failed", "cancelled"],"payment_action": ["paid", "unpaid"],"payment_status": ["unpaid", "paid"],"product_status": ["pending", "approved", "rejected"],"staff_role": ["admin", "manager", "sale", "factory", "driver"]
           }
         }
 } as const

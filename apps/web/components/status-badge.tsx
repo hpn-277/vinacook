@@ -21,7 +21,9 @@ const ORDER_TONE: Record<OrderStatus, string> = {
 };
 
 const JOB_TONE: Record<JobStatus, string> = {
+  sent: "bg-yellow-100 text-yellow-900",
   producing: "bg-indigo-100 text-indigo-900",
+  shipping: "bg-blue-100 text-blue-900",
   received: "bg-teal-100 text-teal-900",
 };
 

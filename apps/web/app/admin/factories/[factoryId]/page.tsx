@@ -29,7 +29,7 @@ export default async function FactoryMonthPage({ params, searchParams }: PagePro
   const jobs = await jobsInMonth(month, factoryId);
   const days = [...Map.groupBy(jobs, (j) => j.date)];
   const produced = jobs.filter((j) => j.status === "received").reduce((s, j) => s + jobKg(j), 0);
-  const producing = jobs.filter((j) => j.status === "producing").reduce((s, j) => s + j.qty_kg, 0);
+  const producing = jobs.filter((j) => j.status !== "received").reduce((s, j) => s + j.qty_kg, 0);
   const products = [...Map.groupBy(jobs, (j) => j.products?.name ?? "?")]
     .map(([name, js]) => ({ name, kg: js.reduce((s, j) => s + jobKg(j), 0), jobs: js.length }))
     .sort((a, b) => b.kg - a.kg);

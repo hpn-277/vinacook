@@ -1,7 +1,7 @@
 export const ORDER_STATUSES = ["pending_review", "placed", "in_production", "ready", "assigned", "out_for_delivery", "delivered", "failed", "cancelled"] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
-export const JOB_STATUSES = ["producing", "received"] as const;
+export const JOB_STATUSES = ["sent", "producing", "shipping", "received"] as const;
 export type JobStatus = (typeof JOB_STATUSES)[number];
 
 export const ORDER_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
@@ -17,7 +17,9 @@ export const ORDER_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
 };
 
 export const JOB_TRANSITIONS: Record<JobStatus, readonly JobStatus[]> = {
-  producing: ["received"],
+  sent: ["producing", "received"],
+  producing: ["shipping", "received"],
+  shipping: ["received"],
   received: [],
 };
 
@@ -46,7 +48,9 @@ export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
 };
 
 export const JOB_STATUS_LABEL: Record<JobStatus, string> = {
+  sent: "Chờ xác nhận",
   producing: "Đang sản xuất",
+  shipping: "Đang giao hàng",
   received: "Đã nhận hàng",
 };
 
@@ -55,6 +59,12 @@ export const JOB_STATUS_LABEL: Record<JobStatus, string> = {
  * or reopen-day (in_production/ready -> placed, whole day only). cancelled -> placed ("Khôi phục") is refused by the
  * database once the order's production day is past or closed, and lands on pending_review for a customer's order never approved.
  */
+/** The one step a factory takes itself on a sent day: confirm the order, then ship the finished goods. The manager receives. */
+export const FACTORY_JOB_STEP: Partial<Record<JobStatus, { to: JobStatus; label: string; done: string }>> = {
+  sent: { to: "producing", label: "Xác nhận đã nhận đơn", done: "Đã xác nhận đơn, bắt đầu sản xuất" },
+  producing: { to: "shipping", label: "Đã xong, đang giao hàng", done: "Đã báo đang giao hàng cho công ty" },
+};
+
 export const MANAGER_ORDER_MOVES: Partial<Record<OrderStatus, readonly OrderStatus[]>> = {
   pending_review: ["cancelled"],
   placed: ["cancelled"],

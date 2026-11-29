@@ -1,9 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { View } from "react-native";
 import { formatKg } from "@noodle/core/domain/money";
+import { FACTORY_JOB_STEP, type JobStatus } from "@noodle/core/domain/status";
 import { JobBadge } from "@/components/status";
-import { Badge, Body, Card, Heading, Loaded, Muted, Row, Screen, Title } from "@/components/ui";
+import { Badge, Body, Card, ConfirmButton, Heading, Loaded, Muted, Notice, Row, Screen, Title } from "@/components/ui";
 import { api, json } from "@/lib/api";
+import { useAction } from "@/lib/mutation";
 
 export default function FactoryToday() {
   const query = useQuery({ queryKey: ["factory", "days"], queryFn: () => json(api.factory.days.$get()) });
@@ -39,6 +41,7 @@ export default function FactoryToday() {
                       {formatKg(d.rows.reduce((s, r) => s + r.kg, 0))}
                     </Body>
                   </Row>
+                  {d.closed && <DayStep date={d.date} statuses={d.rows.map((r) => r.status)} />}
                   {!d.closed && <Muted>Tổng nhu cầu của cả ngày, chưa chia cho từng xưởng. Số kg có thể thay đổi đến khi công ty gửi đơn.</Muted>}
                 </>
               )}
@@ -47,5 +50,19 @@ export default function FactoryToday() {
         }
       </Loaded>
     </Screen>
+  );
+}
+
+/** The day's next factory step: confirm while any job waits at sent, then ship while any job is producing. */
+function DayStep({ date, statuses }: { date: string; statuses: (JobStatus | null)[] }) {
+  const from = (["sent", "producing"] as const).find((s) => statuses.includes(s));
+  const action = useAction(() => api.factory.days[":date"].advance.$post({ param: { date }, json: { from: from! } }));
+  if (!from) return statuses.includes("shipping") ? <Muted>Đã báo đang giao hàng. Chờ công ty nhận hàng.</Muted> : null;
+  const step = FACTORY_JOB_STEP[from]!;
+  return (
+    <>
+      <ConfirmButton label={step.label} confirm={`${step.label} ngày ${date}?`} testID={`factory-step-${date}`} pending={action.pending} onPress={() => action.run()} />
+      <Notice result={action.result} />
+    </>
   );
 }

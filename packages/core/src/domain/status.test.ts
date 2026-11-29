@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canTransition, JOB_STATUSES, MANAGER_ORDER_MOVES, moveLabel, ORDER_STATUSES, orderMoves, type OrderStatus } from "./status";
+import { canTransition, FACTORY_JOB_STEP, JOB_STATUSES, type JobStatus, MANAGER_ORDER_MOVES, moveLabel, ORDER_STATUSES, orderMoves, type OrderStatus } from "./status";
 
 describe("order transitions", () => {
   it.each([
@@ -55,9 +55,16 @@ describe("order transitions", () => {
 });
 
 describe("job transitions", () => {
-  it("only producing -> received", () => {
-    expect(canTransition("production_jobs", "producing", "received")).toBe(true);
-    expect(canTransition("production_jobs", "received", "producing")).toBe(false);
+  it("factory steps forward, manager receives from any step", () => {
+    expect(canTransition("production_jobs", "sent", "producing")).toBe(true);
+    expect(canTransition("production_jobs", "producing", "shipping")).toBe(true);
+    for (const from of ["sent", "producing", "shipping"] as const) expect(canTransition("production_jobs", from, "received")).toBe(true);
+    expect(canTransition("production_jobs", "shipping", "producing")).toBe(false);
+    expect(canTransition("production_jobs", "sent", "shipping")).toBe(false);
+  });
+
+  it("every factory step is a legal transition", () => {
+    for (const [from, step] of Object.entries(FACTORY_JOB_STEP)) expect(canTransition("production_jobs", from as JobStatus, step!.to)).toBe(true);
   });
 
   it("received is terminal", () => {

@@ -19,7 +19,7 @@ export type SentGroup = {
 /** What each factory was sent; tick the factories whose goods arrived and confirm them together. */
 export function SentTable({ groups, date }: { groups: SentGroup[]; date: string }) {
   const [picked, setPicked] = useState<ReadonlySet<number>>(new Set());
-  const pending = groups.filter((g) => g.lines.some((l) => l.job.status === "producing"));
+  const pending = groups.filter((g) => g.lines.some((l) => l.job.status !== "received"));
   const selected = pending.filter((g) => picked.has(g.factory.id));
   const allPicked = pending.length > 0 && selected.length === pending.length;
 

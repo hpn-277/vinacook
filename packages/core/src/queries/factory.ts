@@ -53,7 +53,7 @@ export async function factoryMonth(factoryId: number, month?: string) {
 
   const produced = jobs.filter((j) => j.status === "received");
   const producedKg = produced.reduce((s, j) => s + jobKg(j), 0);
-  const inProgressKg = jobs.filter((j) => j.status === "producing").reduce((s, j) => s + j.qty_kg, 0);
+  const inProgressKg = jobs.filter((j) => j.status !== "received").reduce((s, j) => s + j.qty_kg, 0);
 
   const byProduct = new Map<string, number>();
   for (const j of produced) byProduct.set(j.products?.name ?? "?", (byProduct.get(j.products?.name ?? "?") ?? 0) + jobKg(j));
@@ -62,7 +62,7 @@ export async function factoryMonth(factoryId: number, month?: string) {
     const dayJobs = jobs.filter((j) => j.date === date);
     return {
       date,
-      pending: dayJobs.some((j) => j.status === "producing"),
+      pending: dayJobs.some((j) => j.status !== "received"),
       jobs: dayJobs.map((j) => ({ product: j.products?.name ?? "?", kg: jobKg(j) })),
       kg: dayJobs.reduce((s, j) => s + jobKg(j), 0),
     };
