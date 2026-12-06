@@ -425,7 +425,7 @@ isOneToOne: false
 { Args: { "p_date": string,"p_factory_id": number,"p_from": Database["public"]['Enums']["job_status"],"p_to": Database["public"]['Enums']["job_status"] }; Returns: number
                            },
 "book_external_shipment":
-{ Args: { "p_carrier": Database["public"]['Enums']["ship_carrier"],"p_carrier_label": string,"p_carrier_other": string,"p_fee": number,"p_note": string,"p_order_id": number,"p_photo_path": string,"p_shipper_name": string,"p_shipper_phone": string,"p_staff_id": number }; Returns: number
+{ Args: { "p_carrier": Database["public"]['Enums']["ship_carrier"],"p_carrier_label": string,"p_carrier_other"?: string,"p_fee": number,"p_note"?: string,"p_order_id": number,"p_photo_path": string,"p_shipper_name"?: string,"p_shipper_phone"?: string,"p_staff_id": number }; Returns: number
                            },
 "check_ship_access":
 { Args: { "p_order_id": number,"p_staff_id": number }; Returns: undefined
@@ -447,7 +447,7 @@ isOneToOne: false
             }[]
                            },
 "finish_external_shipment":
-{ Args: { "p_fail_note": string,"p_fail_reason": Database["public"]['Enums']["ship_fail_reason"],"p_fail_text": string,"p_order_id": number,"p_outcome": Database["public"]['Enums']["ship_status"],"p_photo_path": string,"p_staff_id": number }; Returns: undefined
+{ Args: { "p_fail_note"?: string,"p_fail_reason"?: Database["public"]['Enums']["ship_fail_reason"],"p_fail_text"?: string,"p_order_id": number,"p_outcome": Database["public"]['Enums']["ship_status"],"p_photo_path"?: string,"p_staff_id": number }; Returns: undefined
                            },
 "mark_factory_delivered":
 { Args: { "p_date": string,"p_factory_id": number,"p_photo_path": string,"p_staff_id": number }; Returns: number

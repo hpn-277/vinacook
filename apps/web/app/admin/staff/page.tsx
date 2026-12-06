@@ -6,9 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { unwrap } from "@noodle/core/action";
-import { requireRole } from "@/lib/auth";
+import { requireCan } from "@/lib/auth";
 import { ROLE_LABEL, type StaffRole } from "@noodle/core/staff";
 import { db } from "@noodle/core/db";
+import { can } from "@noodle/core/permissions";
 import { CreateStaffDialog } from "./CreateStaffDialog";
 import { EditStaffDialog } from "./EditStaffDialog";
 import { FactoryDialog } from "@/components/admin/FactoryDialog";
@@ -23,8 +24,8 @@ function detailHref(s: { id: number; role: StaffRole; factory_id: number | null 
 }
 
 export default async function StaffPage({ searchParams }: PageProps<"/admin/staff">) {
-  const me = await requireRole("admin", "manager");
-  const admin = me.role === "admin";
+  const me = await requireCan("staff.view");
+  const admin = can(me.role, "staff.manage");
   const raw = (await searchParams).role;
   const role = ROLES.find((r) => r === raw);
   const [staff, factories, users] = await Promise.all([

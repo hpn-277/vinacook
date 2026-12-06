@@ -11,14 +11,15 @@ import { Badge } from "@/components/ui/badge";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Button } from "@/components/ui/button";
 import { unwrap } from "@noodle/core/action";
-import { requireRole } from "@/lib/auth";
+import { requireCan } from "@/lib/auth";
 import { db } from "@noodle/core/db";
+import { can } from "@noodle/core/permissions";
 import { ORDER_STATUS_LABEL, ORDER_STATUSES, type OrderStatus } from "@noodle/core/domain/status";
 import { parseIsoDate } from "@noodle/core/domain/time";
 import { today } from "@noodle/core/period";
 
 export default async function AdminOrdersPage({ searchParams }: PageProps<"/admin/orders">) {
-  const me = await requireRole("admin", "manager");
+  const me = await requireCan("orders.view");
   const sp = await searchParams;
   const date = parseIsoDate(typeof sp.date === "string" ? sp.date : null) ?? today();
 
@@ -38,6 +39,7 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
   const unreviewed = orders.filter((o) => o.status === "pending_review");
   const walkIns = unreviewed.filter((o) => !o.sale).length;
   const dayOpen = day.data?.status !== "closed";
+  const dispatch = can(me.role, "orders.dispatch");
 
   return (
     <>
@@ -62,26 +64,28 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
           </CardContent>
         </Card>
       )}
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <Button asChild>
-          <Link href={`/admin/production/${date}`}>{day.data?.status !== "closed" ? "Gửi đơn cho xưởng" : (counts.get("in_production") ?? 0) > 0 ? "Nhận hàng từ xưởng" : "Xem hàng đã đặt xưởng"}</Link>
-        </Button>
-        {day.data?.status === "closed" &&
-          (dispatched === 0 ? (
-            <ActionForm
-              action="reopenDay"
-              confirm={`Rút lại đơn đã gửi xưởng ngày ${date}? ${reopenable} đơn sẽ quay về "Chờ xử lý".`}
-            >
-              <input type="hidden" name="date" value={date} />
-              <Button variant="outline">Rút lại đơn xưởng</Button>
-            </ActionForm>
-          ) : (
-            <Button variant="outline" disabled title="Hủy phân công các đơn đã giao cho tài xế trước khi rút lại đơn xưởng">
-              Rút lại đơn xưởng
-            </Button>
-          ))}
-      </div>
-      {readyCount > 0 && (
+      {dispatch && (
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <Button asChild>
+            <Link href={`/admin/production/${date}`}>{day.data?.status !== "closed" ? "Gửi đơn cho xưởng" : (counts.get("in_production") ?? 0) > 0 ? "Nhận hàng từ xưởng" : "Xem hàng đã đặt xưởng"}</Link>
+          </Button>
+          {day.data?.status === "closed" &&
+            (dispatched === 0 ? (
+              <ActionForm
+                action="reopenDay"
+                confirm={`Rút lại đơn đã gửi xưởng ngày ${date}? ${reopenable} đơn sẽ quay về "Chờ xử lý".`}
+              >
+                <input type="hidden" name="date" value={date} />
+                <Button variant="outline">Rút lại đơn xưởng</Button>
+              </ActionForm>
+            ) : (
+              <Button variant="outline" disabled title="Hủy phân công các đơn đã giao cho tài xế trước khi rút lại đơn xưởng">
+                Rút lại đơn xưởng
+              </Button>
+            ))}
+        </div>
+      )}
+      {dispatch && readyCount > 0 && (
         <Card size="sm" className="mb-3 border-primary/30 bg-primary/5" data-testid="dispatch-bar">
           <CardContent>
             <ActionForm id="dispatch-form" action="assignDriver" className="flex flex-wrap items-center gap-3">
@@ -109,7 +113,7 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
             drivers={[...Map.groupBy(orders.filter((o) => o.driver), (o) => o.driver!.id)].map(([id, os]) => ({ id, name: os[0].driver!.name, count: os.length })).sort((a, b) => a.name.localeCompare(b.name, "vi"))}
             unassigned={orders.filter((o) => !o.driver).length}
           />
-          {waitingToLoad > 0 && (
+          {dispatch && waitingToLoad > 0 && (
             <ActionForm action="unassignDay" confirm={`Hủy phân công ${waitingToLoad} đơn đang chờ lên xe? Các đơn quay về "Đã nhận hàng".`} className="ml-auto">
               <input type="hidden" name="date" value={date} />
               <Button variant="outline" size="sm">

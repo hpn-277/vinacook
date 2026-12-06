@@ -5,7 +5,8 @@ import { db } from "@noodle/core/db";
 import { invoiceOpen, runStatus } from "@noodle/core/domain/production-run";
 import { INVOICE_EXTENSION, invoiceAccess, invoiceFileProblem, PURCHASE_INVOICE_KINDS } from "@noodle/core/domain/purchase-invoice";
 import { id } from "@noodle/core/form";
-import { role, valid, type ApiEnv } from "../http";
+import { PERMISSIONS } from "@noodle/core/permissions";
+import { can, role, valid, type ApiEnv } from "../http";
 
 const blank = (v: unknown) => (typeof v === "string" && v.trim() === "" ? undefined : v);
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Ngày không hợp lệ");
@@ -25,7 +26,7 @@ const invoiceForm = z.object({
 
 /** Input invoices (hoá đơn đầu vào / bảng kê 02). Linked to a production run, the first one completes the run once goods are received. */
 export const invoices = new Hono<ApiEnv>()
-  .post("/", role("admin", "manager", "accountant", "factory"), valid("form", invoiceForm), async (c) => {
+  .post("/", role(...PERMISSIONS["production.view"], "factory"), valid("form", invoiceForm), async (c) => {
     const me = c.get("staff");
     const { file, factory_id, production_date, ...fields } = c.req.valid("form");
     const factoryId = me.role === "factory" ? me.factory_id : (factory_id ?? null);
@@ -53,8 +54,8 @@ export const invoices = new Hono<ApiEnv>()
     const completed = unwrap(await db().rpc("complete_production_runs", { p_date: production_date, p_factory_ids: [factoryId!] }));
     return c.json({ message: completed > 0 ? "Đã lưu hoá đơn. Lô sản xuất đã hoàn tất" : "Đã lưu hoá đơn. Lô sẽ hoàn tất khi công ty nhận hàng" });
   })
-  /** Admin only (canDeleteInvoice). A completed run's last invoice is refused by the database. */
-  .delete("/:id", role("admin"), valid("param", z.object({ id })), async (c) => {
+  /** A completed run's last invoice is refused by the database. */
+  .delete("/:id", can("invoices.delete"), valid("param", z.object({ id })), async (c) => {
     const deleted = unwrap(await db().from("purchase_invoices").delete().eq("id", c.req.valid("param").id).select("file_path"));
     if (deleted.length === 0) throw new DomainError("Không tìm thấy hoá đơn");
     await c.env.FILES.delete(`invoices/${deleted[0].file_path}`);

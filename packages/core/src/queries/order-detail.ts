@@ -2,10 +2,11 @@ import { unwrap } from "../action";
 import { db } from "../db";
 import type { Country } from "../domain/destination";
 import { invoiceFromColumns } from "../domain/invoice";
+import { carrierName, type ShipCarrier, type ShipFailReason, type ShipStatus } from "../domain/shipping";
 import { goodsReceived, type OrderStatus } from "../domain/status";
 import { deliveryPhotoUrl } from "../files";
 
-export type OrderViewer = { role: "admin" | "manager" } | { role: "sale"; saleId: number };
+export type OrderViewer = { role: "admin" | "manager" | "accountant" } | { role: "sale"; saleId: number };
 
 export type OrderDetailOrder = {
   id: number;
@@ -44,9 +45,21 @@ export type OrderDetailOrder = {
   delivered_at: string | null;
   delivery_photo_path: string | null;
   ship_carrier: string | null;
-  ship_fee: number | null;
-  ship_note: string | null;
-  ship_booking_photo_path: string | null;
+  shipments: {
+    id: number;
+    carrier: ShipCarrier;
+    carrier_other: string | null;
+    fee: number;
+    shipper_name: string | null;
+    shipper_phone: string | null;
+    note: string | null;
+    booking_photo_path: string;
+    booked_at: string;
+    status: ShipStatus;
+    fail_note: string | null;
+    fail_reason: ShipFailReason | null;
+    booker: { name: string } | null;
+  }[];
   creator: { name: string } | null;
   driver_contact: { phone: string | null } | null;
   customer: {
@@ -72,11 +85,12 @@ export type OrderDetailOrder = {
 
 // The head mirrors apps/web/components/AdminOrderCard's ADMIN_ORDER_SELECT, which the manager's order actions read.
 const DETAIL_SELECT = `id, code, status, review_note, payment_status, total, phone, country, region, district, postcode, address, company, invoice_company, invoice_tax_id, invoice_address, invoice_email, bl_no, loading_port, note, fail_reason, return_reason, returner:staff!orders_returned_by_fkey(name), departed_at, production_date, created_at, customers(name), sale:staff!orders_sale_id_fkey(name), driver:staff!orders_driver_id_fkey(id, name), order_items(id, pack_name, pack_qty, qty_kg, price_per_kg, line_total, products(name)),
-  created_by, delivered_at, delivery_photo_path, ship_carrier, ship_fee, ship_note, ship_booking_photo_path, sale_id, reviewer:staff!orders_reviewed_by_fkey(name),
+  created_by, delivered_at, delivery_photo_path, ship_carrier, sale_id, reviewer:staff!orders_reviewed_by_fkey(name),
   creator:staff!orders_created_by_staff_id_fkey(name),
   driver_contact:staff!orders_driver_id_fkey(phone),
   customer:customers(id, name, phone, default_address, default_district, created_at, owner:staff(name, ref_code, commission_pct)),
-  items:order_items(id, pack_name, pack_qty, qty_kg, price_per_kg, line_total, product_id, products(name))`;
+  items:order_items(id, pack_name, pack_qty, qty_kg, price_per_kg, line_total, product_id, products(name)),
+  shipments:external_shipments(id, carrier, carrier_other, fee, shipper_name, shipper_phone, note, booking_photo_path, booked_at, status, fail_reason, fail_note, booker:staff!external_shipments_booked_by_fkey(name))`;
 
 const dateTime = new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", dateStyle: "short", timeStyle: "short" });
 const dateOnly = new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", dateStyle: "short" });
@@ -93,7 +107,7 @@ export type TimelineStep = { label: string; at: string | null; note: string; don
 export async function orderDetail(code: string, viewer: OrderViewer) {
   let query = db().from("orders").select(DETAIL_SELECT).eq("code", code);
   if (viewer.role === "sale") query = query.eq("sale_id", viewer.saleId);
-  const { data } = await query.order("id", { referencedTable: "order_items" }).maybeSingle();
+  const { data } = await query.order("id", { referencedTable: "order_items" }).order("id", { referencedTable: "external_shipments", ascending: false }).maybeSingle();
   if (!data) return null;
   const order = data as unknown as OrderDetailOrder;
 
@@ -145,7 +159,12 @@ export async function orderDetail(code: string, viewer: OrderViewer) {
     creatorLabel: CREATED_BY[order.created_by] + (order.creator ? ` · ${order.creator.name}` : ""),
     customerSince: order.customer ? dateOnly.format(new Date(order.customer.created_at)) : null,
     photo: order.delivery_photo_path ? deliveryPhotoUrl(order.delivery_photo_path) : null,
-    bookingPhoto: order.ship_booking_photo_path ? deliveryPhotoUrl(order.ship_booking_photo_path) : null,
+    shipments: order.shipments.map((s) => ({
+      ...s,
+      name: carrierName(s.carrier, s.carrier_other),
+      at: when(s.booked_at),
+      photo: deliveryPhotoUrl(s.booking_photo_path),
+    })),
     kg: order.items.reduce((s, i) => s + i.qty_kg, 0),
     commission: order.sale && owner?.commission_pct != null && order.status === "delivered" ? Math.round((order.total * owner.commission_pct) / 100) : null,
     timeline,

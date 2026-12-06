@@ -4,7 +4,7 @@ import { DomainError, unwrap } from "@noodle/core/action";
 import { db } from "@noodle/core/db";
 import { id } from "@noodle/core/form";
 import { transition } from "../lib/transition";
-import { role, valid } from "../http";
+import { can, valid } from "../http";
 
 const decision = z.discriminatedUnion("decision", [
   z.object({ decision: z.literal("approved") }),
@@ -15,7 +15,7 @@ const decision = z.discriminatedUnion("decision", [
  * Checking an order before it goes to the factory. A sale reviews orders of their own customers;
  * admin and manager review any, which covers walk-ins. "Không hợp lệ" cancels the order.
  */
-export const reviews = new Hono().use(role("sale", "admin", "manager")).post("/:id", valid("param", z.object({ id })), valid("json", decision), async (c) => {
+export const reviews = new Hono().use(can("orders.review")).post("/:id", valid("param", z.object({ id })), valid("json", decision), async (c) => {
   const me = c.get("staff");
   const { id: orderId } = c.req.valid("param");
   const body = c.req.valid("json");

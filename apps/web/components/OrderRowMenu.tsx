@@ -28,14 +28,14 @@ type Pending = { title: string; action: Mutation; fields: Record<string, string>
  * The row's "⋯" menu: reviewing and marking paid (admin, manager, the order's sale), the status `moves` the viewer may make,
  * "Bỏ đã thu" only where `unpayHref` points at the page that takes the reason. Every action asks to confirm first.
  */
-export function OrderRowMenu({ order, moves = [], unpayHref }: { order: Order; moves?: readonly OrderStatus[]; unpayHref?: string }) {
+export function OrderRowMenu({ order, moves = [], review = true, unpayHref }: { order: Order; moves?: readonly OrderStatus[]; review?: boolean; unpayHref?: string }) {
   const router = useRouter();
   const [pending, setPending] = useState<Pending | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [busy, startTransition] = useTransition();
 
-  const toReview = order.status === "pending_review";
+  const toReview = review && order.status === "pending_review";
   const canPay = order.status !== "cancelled" && order.payment_status === "unpaid";
   const canUnpay = unpayHref !== undefined && order.status !== "cancelled" && order.payment_status === "paid";
 

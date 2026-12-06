@@ -1,3 +1,6 @@
+import { can } from "../permissions";
+import type { StaffRole } from "../staff";
+
 export const ORDER_STATUSES = ["pending_review", "placed", "in_production", "ready", "assigned", "out_for_delivery", "delivered", "failed", "cancelled"] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
@@ -83,10 +86,10 @@ export const MANAGER_ORDER_MOVES: Partial<Record<OrderStatus, readonly OrderStat
   cancelled: ["placed"],
 };
 
-/** What a role may click on one order: the admin every MANAGER_ORDER_MOVES edge, the manager only "Hủy phân công". */
-export function orderMoves(role: string, from: OrderStatus): readonly OrderStatus[] {
-  if (role === "admin") return MANAGER_ORDER_MOVES[from] ?? [];
-  return role === "manager" && from === "assigned" ? ["ready"] : [];
+/** What a role may click on one order: "orders.edit" every MANAGER_ORDER_MOVES edge, "orders.dispatch" only "Hủy phân công". */
+export function orderMoves(role: StaffRole, from: OrderStatus): readonly OrderStatus[] {
+  if (can(role, "orders.edit")) return MANAGER_ORDER_MOVES[from] ?? [];
+  return can(role, "orders.dispatch") && from === "assigned" ? ["ready"] : [];
 }
 
 /** Phone and address can be corrected until the order is delivered or cancelled. */

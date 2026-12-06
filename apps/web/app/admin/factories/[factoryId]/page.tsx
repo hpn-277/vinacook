@@ -9,10 +9,11 @@ import { JobBadge } from "@/components/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { requireRole } from "@/lib/auth";
+import { requireCan } from "@/lib/auth";
 import { unwrap } from "@noodle/core/action";
 import { db } from "@noodle/core/db";
-import { canDeleteInvoice, INVOICE_STAFF_ROLES, invoiceAccess } from "@noodle/core/domain/purchase-invoice";
+import { canDeleteInvoice, invoiceAccess } from "@noodle/core/domain/purchase-invoice";
+import { can } from "@noodle/core/permissions";
 import { formatKg } from "@noodle/core/domain/money";
 import { goodsReceived } from "@noodle/core/domain/status";
 import { addDays, parseIsoDate, type IsoDate } from "@noodle/core/domain/time";
@@ -24,7 +25,7 @@ import { AssignProduct } from "./AssignProduct";
 const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 
 export default async function FactoryMonthPage({ params, searchParams }: PageProps<"/admin/factories/[factoryId]">) {
-  const me = await requireRole(...INVOICE_STAFF_ROLES);
+  const me = await requireCan("production.view");
   const factoryId = Number((await params).factoryId);
   const raw = (await searchParams).month;
   const month = (typeof raw === "string" && parseIsoDate(`${raw}-01`)?.slice(0, 7)) || today().slice(0, 7);
@@ -67,7 +68,7 @@ export default async function FactoryMonthPage({ params, searchParams }: PagePro
             {[factory.address, factory.phone, !factory.active && "Ngừng hoạt động"].filter(Boolean).join(" · ")}
           </span>
         </PageTitle>
-        {me.role === "admin" && <FactoryDialog factory={factory} />}
+        {can(me.role, "catalog.manage") && <FactoryDialog factory={factory} />}
       </div>
       <AutoSubmitForm action={`/admin/factories/${factoryId}`} className="mb-4">
         <Input type="month" name="month" defaultValue={month} aria-label="Chọn tháng" className="w-auto" />
@@ -144,7 +145,7 @@ export default async function FactoryMonthPage({ params, searchParams }: PagePro
                 ))}
               </ul>
             )}
-            {me.role === "admin" && <AssignProduct factoryId={factoryId} options={others} />}
+            {can(me.role, "catalog.manage") && <AssignProduct factoryId={factoryId} options={others} />}
           </CardContent>
         </Card>
       </div>

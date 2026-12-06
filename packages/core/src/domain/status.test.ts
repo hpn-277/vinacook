@@ -113,6 +113,7 @@ describe("orderMoves", () => {
       expect(orderMoves("admin", s)).toEqual(MANAGER_ORDER_MOVES[s] ?? []);
       expect(orderMoves("manager", s)).toEqual(s === "assigned" ? ["ready"] : []);
       expect(orderMoves("sale", s)).toEqual([]);
+      expect(orderMoves("accountant", s)).toEqual([]);
     }
   });
 });

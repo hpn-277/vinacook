@@ -1,4 +1,6 @@
 import type { Enums } from "../db";
+import { can } from "../permissions";
+import type { StaffRole } from "../staff";
 import { PHOTO_EXTENSION } from "./delivery-photo";
 
 export type PurchaseInvoiceKind = Enums<"purchase_invoice_kind">;
@@ -20,15 +22,12 @@ export function invoiceFileProblem(file: { type: string; size: number }): string
   return null;
 }
 
-type Viewer = { role: string; factory_id: number | null };
+type Viewer = { role: StaffRole; factory_id: number | null };
 
-/** Staff who see and upload every input invoice. */
-export const INVOICE_STAFF_ROLES = ["admin", "manager", "accountant"] as const;
-
-/** See or upload an invoice of `factoryId` (null: not tied to a factory): office staff always, a factory only its own. */
+/** See or upload an invoice of `factoryId` (null: not tied to a factory): office staff with production.view always, a factory only its own. */
 export function invoiceAccess(staff: Viewer, factoryId: number | null): boolean {
-  if ((INVOICE_STAFF_ROLES as readonly string[]).includes(staff.role)) return true;
+  if (can(staff.role, "production.view")) return true;
   return staff.role === "factory" && factoryId != null && staff.factory_id === factoryId;
 }
 
-export const canDeleteInvoice = (staff: Viewer) => staff.role === "admin";
+export const canDeleteInvoice = (staff: Viewer) => can(staff.role, "invoices.delete");

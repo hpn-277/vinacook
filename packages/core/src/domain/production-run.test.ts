@@ -87,7 +87,7 @@ describe("purchase invoices", () => {
   });
 
   it("office staff reach every invoice; a factory only its own; sales and drivers none", () => {
-    for (const role of ["admin", "manager", "accountant"]) {
+    for (const role of ["admin", "manager", "accountant"] as const) {
       expect(invoiceAccess({ role, factory_id: null }, 7)).toBe(true);
       expect(invoiceAccess({ role, factory_id: null }, null)).toBe(true);
     }
@@ -100,6 +100,6 @@ describe("purchase invoices", () => {
 
   it("only the admin deletes", () => {
     expect(canDeleteInvoice({ role: "admin", factory_id: null })).toBe(true);
-    for (const role of ["manager", "accountant", "factory", "sale", "driver"]) expect(canDeleteInvoice({ role, factory_id: 1 })).toBe(false);
+    for (const role of ["manager", "accountant", "factory", "sale", "driver"] as const) expect(canDeleteInvoice({ role, factory_id: 1 })).toBe(false);
   });
 });

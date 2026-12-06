@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { ProductStatusBadge } from "@/components/status-badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { unwrap } from "@noodle/core/action";
-import { requireRole } from "@/lib/auth";
+import { requireCan } from "@/lib/auth";
 import { db } from "@noodle/core/db";
 import { packGroupLabels, packSize, priceRangeLabel } from "@noodle/core/domain/catalog";
 import type { ProductStatus } from "@noodle/core/domain/status";
@@ -27,7 +27,7 @@ const BUCKET_LABEL: Record<Bucket, string> = {
 const bucketOf = (p: { status: ProductStatus; active: boolean }): Bucket => (p.status === "approved" ? (p.active ? "selling" : "stopped") : p.status);
 
 export default async function ProductsPage({ searchParams }: PageProps<"/admin/products">) {
-  await requireRole("admin");
+  await requireCan("catalog.manage");
   const sp = await searchParams;
   const bucket = BUCKETS.find((b) => b === sp.status);
   const [products, packs, factories] = await Promise.all([

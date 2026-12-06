@@ -6,7 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { SentTable, type SentGroup } from "./SentTable";
 import { unwrap } from "@noodle/core/action";
-import { requireRole } from "@/lib/auth";
+import { requireCan } from "@/lib/auth";
 import { db } from "@noodle/core/db";
 import { formatKg } from "@noodle/core/domain/money";
 import { parseIsoDate } from "@noodle/core/domain/time";
@@ -33,7 +33,7 @@ function byFactory(lines: Line[]): FactoryGroup[] {
 }
 
 export default async function ProductionDayPage({ params }: PageProps<"/admin/production/[date]">) {
-  await requireRole("admin", "manager");
+  await requireCan("orders.dispatch");
   const date = parseIsoDate((await params).date);
   if (!date) notFound();
 

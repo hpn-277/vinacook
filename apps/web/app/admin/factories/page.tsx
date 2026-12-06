@@ -4,14 +4,14 @@ import { PageTitle } from "@/components/page-title";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { requireRole } from "@/lib/auth";
+import { requireCan } from "@/lib/auth";
 import { unwrap } from "@noodle/core/action";
 import { db } from "@noodle/core/db";
-import { INVOICE_STAFF_ROLES } from "@noodle/core/domain/purchase-invoice";
+import { can } from "@noodle/core/permissions";
 
 /** Every factory, with or without a login, and the products it makes. */
 export default async function FactoriesPage() {
-  const me = await requireRole(...INVOICE_STAFF_ROLES);
+  const me = await requireCan("production.view");
   const [factories, products, accounts, waiting] = await Promise.all([
     db().from("factories").select("id, name, address, phone, active").order("active", { ascending: false }).order("name").then(unwrap),
     db().from("products").select("id, name, factory_id").order("name").then(unwrap),
@@ -23,7 +23,7 @@ export default async function FactoriesPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 [&_h1]:mb-0">
         <PageTitle>Xưởng sản xuất</PageTitle>
-        {me.role === "admin" && <FactoryDialog />}
+        {can(me.role, "catalog.manage") && <FactoryDialog />}
       </div>
       <p className="text-sm text-muted-foreground">
         Xưởng được thêm ở đây, không nằm trong danh sách nhân viên. Mỗi sản phẩm thuộc đúng một xưởng: mở xưởng để xem và chuyển sản phẩm về xưởng. Để xưởng đăng
