@@ -91,7 +91,7 @@ export function InvoiceUploadDialog({ today, ...target }: { today: string } & ({
               </Field>
               <Field>
                 <FieldLabel htmlFor={`${form}-date`}>Ngày hoá đơn</FieldLabel>
-                <Input id={`${form}-date`} name="invoice_date" type="date" defaultValue={today} />
+                <Input key={run ? runKey(run) : ""} id={`${form}-date`} name="invoice_date" type="date" defaultValue={run?.date ?? today} />
               </Field>
             </div>
             <Field>
