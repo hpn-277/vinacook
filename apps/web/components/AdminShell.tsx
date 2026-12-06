@@ -10,6 +10,7 @@ const LINKS: { href: string; label: string; capability: Capability }[] = [
   { href: "/admin/sales", label: "KPI NVKD", capability: "reports.view" },
   { href: "/admin/shipping", label: "Ship ngoài", capability: "reports.view" },
   { href: "/admin/staff", label: "Nhân viên", capability: "staff.view" },
+  { href: "/admin/factories", label: "Xưởng", capability: "production.view" },
   { href: "/admin/products", label: "Sản phẩm", capability: "catalog.manage" },
 ];
 

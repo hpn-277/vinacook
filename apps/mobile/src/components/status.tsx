@@ -25,6 +25,7 @@ const JOB_TONE: Record<JobStatus, [string, string]> = {
   producing: ORDER_TONE.in_production,
   shipping: ORDER_TONE.out_for_delivery,
   received: ORDER_TONE.ready,
+  completed: ORDER_TONE.delivered,
 };
 const PRODUCT_TONE: Record<ProductStatus, [string, string]> = { pending: ORDER_TONE.placed, approved: ORDER_TONE.delivered, rejected: ORDER_TONE.failed };
 

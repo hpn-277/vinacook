@@ -13,3 +13,4 @@ supabase/.branches
 
 # wrangler types output (apps/api: pnpm cf-typegen, run by dev/typecheck)
 worker-configuration.d.ts
+.claude/worktrees/

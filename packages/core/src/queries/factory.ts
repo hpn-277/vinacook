@@ -1,49 +1,68 @@
 import { unwrap } from "../action";
 import { db } from "../db";
-import type { JobStatus, ProductStatus } from "../domain/status";
+import { goodsReceived, type ProductStatus } from "../domain/status";
 import { addDays, parseIsoDate } from "../domain/time";
 import { jobKg, jobsInMonth } from "../factory-stats";
 import { today } from "../period";
+import { packsByDay, productionRuns, type ProductionRun, type RunLine } from "./production-runs";
 
-/** `status` null: a draft row (demand before the manager closes the day), not yet a job. */
-export type FactoryDayRow = { key: string; product: string; kg: number; status: JobStatus | null };
-export type FactoryDay = { date: string; label: string; closed: boolean; rows: FactoryDayRow[] };
+/** `run` null: the day is not sent yet, so `rows` are the expected demand for the factory's products (status null). */
+export type FactoryDay = { date: string; label: string; closed: boolean; rows: RunLine[]; run: ProductionRun | null };
 
-/** Today and tomorrow: the factory's own jobs once a day is closed, the whole day's demand by product before that. */
+const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+
+/**
+ * Today and tomorrow, then earlier runs still waiting for delivery or an invoice. Only totals per product and pack:
+ * a factory never sees single orders or customers.
+ */
 export async function factoryDays(factoryId: number): Promise<FactoryDay[]> {
   const date = today();
-  const days = [
-    { date, label: "Hôm nay" },
-    { date: addDays(date, 1), label: "Ngày mai" },
-  ];
-  const dates = days.map((d) => d.date);
-  const [jobs, closedDays, draftItems] = await Promise.all([
-    db().from("production_jobs").select("id, date, qty_kg, status, products(name)").eq("factory_id", factoryId).in("date", dates).order("product_id").order("id").then(unwrap),
+  const dates = [date, addDays(date, 1)];
+  const [runs, earlier, closedDays, products] = await Promise.all([
+    productionRuns({ factoryId, dates }),
+    productionRuns({ factoryId, from: addDays(date, -60), to: addDays(date, -1), notCompleted: true }),
     db().from("production_days").select("date").eq("status", "closed").in("date", dates).then(unwrap),
-    db().from("order_items").select("qty_kg, product_id, products(name), orders!inner(production_date, status)").in("orders.production_date", dates).eq("orders.status", "placed").then(unwrap),
+    db().from("products").select("id, name").eq("factory_id", factoryId).then(unwrap),
   ]);
   const closed = new Set(closedDays.map((d) => d.date));
+  const draftDates = dates.filter((d) => !closed.has(d));
+  const productIds = products.map((p) => p.id);
+  const [draftItems, draftPacks] = await Promise.all([
+    draftDates.length && productIds.length
+      ? db()
+          .from("order_items")
+          .select("qty_kg, product_id, orders!inner(production_date, status)")
+          .in("orders.production_date", draftDates)
+          .eq("orders.status", "placed")
+          .in("product_id", productIds)
+          .then(unwrap)
+      : [],
+    packsByDay(draftDates, productIds, ["placed"]),
+  ]);
+  const productName = new Map(products.map((p) => [p.id, p.name]));
 
-  function draftRows(day: string): FactoryDayRow[] {
-    const byProduct = new Map<number, FactoryDayRow>();
+  function draftRows(day: string): RunLine[] {
+    const byProduct = new Map<number, RunLine>();
     for (const i of draftItems.filter((i) => i.orders.production_date === day)) {
-      const row = byProduct.get(i.product_id) ?? { key: String(i.product_id), product: i.products?.name ?? "?", kg: 0, status: null };
+      const row = byProduct.get(i.product_id) ?? {
+        key: String(i.product_id),
+        product: productName.get(i.product_id) ?? "?",
+        kg: 0,
+        packs: draftPacks.get(`${day}|${i.product_id}`) ?? [],
+        status: null,
+      };
       row.kg += i.qty_kg;
       byProduct.set(i.product_id, row);
     }
     return [...byProduct.values()].sort((a, b) => a.product.localeCompare(b.product, "vi"));
   }
 
-  return days.map((d) => {
-    const isClosed = closed.has(d.date);
-    return {
-      ...d,
-      closed: isClosed,
-      rows: isClosed
-        ? jobs.filter((j) => j.date === d.date).map((j) => ({ key: String(j.id), product: j.products?.name ?? "?", kg: j.qty_kg, status: j.status }))
-        : draftRows(d.date),
-    };
+  const upcoming = dates.map((d, i): FactoryDay => {
+    const isClosed = closed.has(d);
+    const run = isClosed ? (runs.find((r) => r.date === d) ?? null) : null;
+    return { date: d, label: i === 0 ? "Hôm nay" : "Ngày mai", closed: isClosed, rows: isClosed ? (run?.lines ?? []) : draftRows(d), run };
   });
+  return [...upcoming, ...earlier.map((run): FactoryDay => ({ date: run.date, label: `Ngày ${dm(run.date)}`, closed: true, rows: run.lines, run }))];
 }
 
 /** `month` is "YYYY-MM" from the client; anything else falls back to the current month. */
@@ -51,9 +70,9 @@ export async function factoryMonth(factoryId: number, month?: string) {
   const m = (month && parseIsoDate(`${month}-01`)?.slice(0, 7)) || today().slice(0, 7);
   const jobs = await jobsInMonth(m, factoryId);
 
-  const produced = jobs.filter((j) => j.status === "received");
+  const produced = jobs.filter((j) => goodsReceived(j.status));
   const producedKg = produced.reduce((s, j) => s + jobKg(j), 0);
-  const inProgressKg = jobs.filter((j) => j.status !== "received").reduce((s, j) => s + j.qty_kg, 0);
+  const inProgressKg = jobs.filter((j) => !goodsReceived(j.status)).reduce((s, j) => s + j.qty_kg, 0);
 
   const byProduct = new Map<string, number>();
   for (const j of produced) byProduct.set(j.products?.name ?? "?", (byProduct.get(j.products?.name ?? "?") ?? 0) + jobKg(j));
@@ -62,7 +81,7 @@ export async function factoryMonth(factoryId: number, month?: string) {
     const dayJobs = jobs.filter((j) => j.date === date);
     return {
       date,
-      pending: dayJobs.some((j) => j.status !== "received"),
+      pending: dayJobs.some((j) => !goodsReceived(j.status)),
       jobs: dayJobs.map((j) => ({ product: j.products?.name ?? "?", kg: jobKg(j) })),
       kg: dayJobs.reduce((s, j) => s + jobKg(j), 0),
     };

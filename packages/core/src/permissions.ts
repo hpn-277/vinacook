@@ -26,6 +26,10 @@ export const PERMISSIONS = {
   "staff.manage": ["admin"],
   /** Products and factories. */
   "catalog.manage": ["admin"],
+  /** Factories list, production runs with their delivery photos and input invoices; uploading an invoice for any factory. */
+  "production.view": ["admin", "manager", "accountant"],
+  /** Deleting an input invoice. */
+  "invoices.delete": ["admin"],
 } as const satisfies Record<string, readonly StaffRole[]>;
 
 export type Capability = keyof typeof PERMISSIONS;

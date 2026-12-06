@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatKg } from "@noodle/core/domain/money";
-import type { JobStatus } from "@noodle/core/domain/status";
+import { goodsReceived, type JobStatus } from "@noodle/core/domain/status";
 
 export type SentGroup = {
   factory: { id: number; name: string };
@@ -19,7 +19,7 @@ export type SentGroup = {
 /** What each factory was sent; tick the factories whose goods arrived and confirm them together. */
 export function SentTable({ groups, date }: { groups: SentGroup[]; date: string }) {
   const [picked, setPicked] = useState<ReadonlySet<number>>(new Set());
-  const pending = groups.filter((g) => g.lines.some((l) => l.job.status !== "received"));
+  const pending = groups.filter((g) => g.lines.some((l) => !goodsReceived(l.job.status)));
   const selected = pending.filter((g) => picked.has(g.factory.id));
   const allPicked = pending.length > 0 && selected.length === pending.length;
 
@@ -55,7 +55,7 @@ export function SentTable({ groups, date }: { groups: SentGroup[]; date: string 
         </TableHeader>
         <TableBody>
           {groups.map(({ factory: f, kg, lines }) => {
-            const received = lines.every((l) => l.job.status === "received");
+            const received = lines.every((l) => goodsReceived(l.job.status));
             return lines.map((l, idx) => (
               <TableRow key={l.job.id} data-factory={f.name} data-job-id={l.job.id}>
                 {idx === 0 && (
