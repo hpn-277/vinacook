@@ -6,6 +6,7 @@ import { ExternalShip } from "@/components/admin/ExternalShip";
 import { EditContact } from "@/components/EditContact";
 import { ShippingInfo } from "@/components/ShippingInfo";
 import { dialable, formatDestination } from "@noodle/core/domain/destination";
+import { invoiceLabel } from "@noodle/core/domain/invoice";
 import { PaymentPanel } from "@/components/PaymentPanel";
 import { ReviewActions } from "@/components/ReviewActions";
 import { JobBadge, OrderBadge } from "@/components/status-badge";
@@ -63,7 +64,7 @@ export async function OrderDetail({
   const base = office ? "/admin/orders" : "/sale/orders";
   const detail = await orderDetail(code, viewer);
   if (!detail) notFound();
-  const { order, creatorLabel, customerSince, photo, bookingPhoto, kg, commission, timeline, jobs, history } = detail;
+  const { order, invoice, creatorLabel, customerSince, photo, bookingPhoto, kg, commission, timeline, jobs, history } = detail;
   const moves = office ? orderMoves(viewer.role, order.status) : [];
   const owner = order.customer?.owner;
   const canReview =
@@ -127,6 +128,18 @@ export async function OrderDetail({
                   <EditContact order={order} />
                 </div>
               )}
+            </Row>
+            <Row label="Hoá đơn">
+              <span data-testid="invoice">
+                {invoiceLabel(invoice)}
+                {invoice && (
+                  <span className="block text-muted-foreground">
+                    {invoice.address}
+                    <br />
+                    {invoice.email}
+                  </span>
+                )}
+              </span>
             </Row>
             {order.note && <Row label="Ghi chú">{order.note}</Row>}
             <Row label="Khách từ">

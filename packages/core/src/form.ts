@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { DomainError } from "./action";
 import { COUNTRIES, destinationError, type Destination } from "./domain/destination";
+import { invoiceIssues, normalizeTaxId, type InvoiceInfo } from "./domain/invoice";
 
 export function parseForm<S extends z.ZodType>(schema: S, fd: FormData): z.infer<S> {
   const result = schema.safeParse(Object.fromEntries(fd));
@@ -38,4 +39,19 @@ export const destination = z
     const issue = destinationError(d);
     if (issue) ctx.addIssue({ code: "custom", message: issue.message, path: [issue.field] });
   });
-export const kg = z.coerce.number().min(0, "Số kg không hợp lệ").max(100000);
+
+/** The buyer's VAT invoice details; null or absent means KHÁCH LẺ. See invoiceIssues for the rules. */
+export const invoice = z
+  .object({
+    company: z.string().trim().max(200),
+    taxId: z.string().trim().max(30),
+    address: z.string().trim().max(500),
+    email: z.string().trim().max(200),
+  })
+  .transform((i): InvoiceInfo => ({ ...i, taxId: normalizeTaxId(i.taxId) ?? i.taxId }))
+  .superRefine((i, ctx) => {
+    for (const issue of invoiceIssues(i)) ctx.addIssue({ code: "custom", message: issue.message, path: [issue.field] });
+  })
+  .nullish()
+  .transform((i) => i ?? null);
+export const kg =z.coerce.number().min(0, "Số kg không hợp lệ").max(100000);

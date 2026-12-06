@@ -19,6 +19,7 @@ export type AdminOrder = {
   postcode: string | null;
   address: string;
   company: string | null;
+  invoice_company: string | null;
   note: string | null;
   fail_reason: string | null;
   return_reason: string | null;
@@ -41,7 +42,7 @@ export type AdminOrder = {
 };
 
 export const ADMIN_ORDER_SELECT =
-  "id, code, status, review_note, ship_carrier, payment_status, total, phone, country, region, district, postcode, address, company, note, fail_reason, return_reason, returner:staff!orders_returned_by_fkey(name), departed_at, production_date, created_at, customers(name), sale:staff!orders_sale_id_fkey(name), driver:staff!orders_driver_id_fkey(id, name), order_items(id, pack_name, pack_qty, qty_kg, price_per_kg, line_total, products(name))";
+  "id, code, status, review_note, ship_carrier, payment_status, total, phone, country, region, district, postcode, address, company, invoice_company, note, fail_reason, return_reason, returner:staff!orders_returned_by_fkey(name), departed_at, production_date, created_at, customers(name), sale:staff!orders_sale_id_fkey(name), driver:staff!orders_driver_id_fkey(id, name), order_items(id, pack_name, pack_qty, qty_kg, price_per_kg, line_total, products(name))";
 
 export function OrderActions({ order, moves, size }: { order: AdminOrder; moves: readonly OrderStatus[]; size?: "sm" }) {
   return moves.map((to) => (

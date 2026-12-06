@@ -8,6 +8,7 @@ import { formatKg, formatVnd } from "@noodle/core/domain/money";
 import { priceLines } from "@noodle/core/domain/pricing";
 import type { CustomerLookup } from "@noodle/core/queries/sale";
 import { DestinationFields } from "@/components/sale/DestinationFields";
+import { InvoiceFields, draftInvoice, invoiceDraft } from "@/components/sale/InvoiceFields";
 import { ProductRow } from "@/components/sale/OrderPicker";
 import { Body, Button, Card, Field, Loaded, Muted, Notice, Row, Screen, Title, colors, styles } from "@/components/ui";
 import { api, json } from "@/lib/api";
@@ -73,7 +74,7 @@ export default function NewStaffOrder() {
 function OrderForm({ phone: initialPhone, lookup, catalog }: { phone: string; lookup: CustomerLookup; catalog: CatalogProduct[] }) {
   const found = lookup?.found;
   const blank: Destination = { country: "VN", region: HCMC, district: "", postcode: null, address: "", company: null };
-  const defaults = { phone: initialPhone, name: found?.name ?? "", destination: found?.destination ?? blank, note: "" };
+  const defaults = { phone: initialPhone, name: found?.name ?? "", destination: found?.destination ?? blank, invoice: invoiceDraft(found?.invoice), note: "" };
   const [contact, setContact] = useState(defaults);
   const [cart, setCart] = useState<Cart>({});
   const [query, setQuery] = useState("");
@@ -92,6 +93,7 @@ function OrderForm({ phone: initialPhone, lookup, catalog }: { phone: string; lo
       api.shop["staff-orders"].$post({
         json: {
           ...contact,
+          invoice: draftInvoice(contact.invoice),
           items: Object.entries(cart)
             .filter(([, qty]) => qty > 0)
             .map(([packId, qty]) => ({ pack_id: Number(packId), pack_qty: qty })),
@@ -109,6 +111,7 @@ function OrderForm({ phone: initialPhone, lookup, catalog }: { phone: string; lo
         <Field label="Số điện thoại" testID="order-phone" keyboardType="phone-pad" value={contact.phone} onChangeText={set("phone")} />
         <Field label="Họ tên" testID="order-name" value={contact.name} onChangeText={set("name")} />
         <DestinationFields value={contact.destination} onChange={(destination) => setContact((c) => ({ ...c, destination }))} />
+        <InvoiceFields value={contact.invoice} onChange={(invoice) => setContact((c) => ({ ...c, invoice }))} />
       </Card>
 
       <Text style={styles.label}>Sản phẩm</Text>

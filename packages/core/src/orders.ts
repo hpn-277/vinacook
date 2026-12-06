@@ -3,6 +3,7 @@ import { DomainError, unwrap } from "./action";
 import { db, type Enums, type Tables } from "./db";
 import type { CatalogProduct } from "./domain/catalog";
 import type { Destination } from "./domain/destination";
+import type { InvoiceInfo } from "./domain/invoice";
 import { priceLines } from "./domain/pricing";
 import { productionDate } from "./domain/time";
 
@@ -40,6 +41,7 @@ type PlaceOrderInput = {
   phone: string;
   name: string;
   destination: Destination;
+  invoice: InvoiceInfo | null;
   note: string;
   items: OrderItemInput[];
   createdBy: Enums<"order_creator">;
@@ -80,6 +82,10 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlacedOrder> {
       p_postcode: input.destination.postcode ?? undefined,
       p_address: input.destination.address,
       p_company: input.destination.company ?? undefined,
+      p_invoice_company: input.invoice?.company,
+      p_invoice_tax_id: input.invoice?.taxId,
+      p_invoice_address: input.invoice?.address,
+      p_invoice_email: input.invoice?.email,
       p_note: input.note,
       p_items: priced.lines.map((l) => ({
         pack_id: l.packId,

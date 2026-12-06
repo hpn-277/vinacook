@@ -1,4 +1,5 @@
 import { formatDestination } from "@noodle/core/domain/destination";
+import { invoiceLabel } from "@noodle/core/domain/invoice";
 import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
@@ -53,7 +54,7 @@ export default function SaleOrderDetail() {
         <Muted>‹ Tổng quan</Muted>
       </Pressable>
       <Loaded query={q}>
-        {({ order, creatorLabel, customerSince, photo, kg, commission, timeline, history }) => {
+        {({ order, invoice, creatorLabel, customerSince, photo, kg, commission, timeline, history }) => {
           const owner = order.customer?.owner;
           return (
             <>
@@ -79,6 +80,12 @@ export default function SaleOrderDetail() {
                   <Tel phone={order.phone} />
                 </Line>
                 <Line label="Địa chỉ giao">{formatDestination(order)}</Line>
+                <Line label="Hoá đơn">
+                  <Body testID="order-invoice">
+                    {invoiceLabel(invoice)}
+                    {invoice && `\n${invoice.address}\n${invoice.email}`}
+                  </Body>
+                </Line>
                 {order.note && <Line label="Ghi chú">{order.note}</Line>}
                 <Line label="Khách từ">{customerSince ?? "—"}</Line>
                 <Line label="Tài xế">

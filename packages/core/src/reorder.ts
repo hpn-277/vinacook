@@ -1,16 +1,17 @@
 import { itemLabel } from "./domain/catalog";
 import type { Country, Destination } from "./domain/destination";
+import { invoiceFromColumns, type InvoiceInfo } from "./domain/invoice";
 
 /** What the "Đặt lại" button needs: the customer, and each line with whether its pack is still on sale. */
 export type ReorderSource = {
   code: string;
   productionDate: string;
-  contact: { name: string; phone: string; destination: Destination };
+  contact: { name: string; phone: string; destination: Destination; invoice: InvoiceInfo | null };
   lines: { packId: number; packQty: number; label: string; available: boolean }[];
 };
 
 export const REORDER_FIELDS =
-  "code, production_date, phone, country, region, district, postcode, address, company, customers(name), order_items(pack_id, pack_name, pack_qty, qty_kg, products(name, active), product_packs(active))";
+  "code, production_date, phone, country, region, district, postcode, address, company, invoice_company, invoice_tax_id, invoice_address, invoice_email, customers(name), order_items(pack_id, pack_name, pack_qty, qty_kg, products(name, active), product_packs(active))";
 
 type ReorderRow = {
   code: string;
@@ -22,6 +23,10 @@ type ReorderRow = {
   postcode: string | null;
   address: string;
   company: string | null;
+  invoice_company: string | null;
+  invoice_tax_id: string | null;
+  invoice_address: string | null;
+  invoice_email: string | null;
   customers: { name: string } | null;
   order_items: {
     pack_id: number;
@@ -48,6 +53,7 @@ export function toReorderSource(o: ReorderRow): ReorderSource {
         address: o.address,
         company: o.company,
       },
+      invoice: invoiceFromColumns({ company: o.invoice_company, taxId: o.invoice_tax_id, address: o.invoice_address, email: o.invoice_email }),
     },
     lines: o.order_items.map((i) => ({
       packId: i.pack_id,

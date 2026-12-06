@@ -66,6 +66,11 @@ const contactSchema = z.object({
       company: z.string().nullable(),
     })
     .nullable(),
+  // Contacts remembered before invoices existed have none.
+  invoice: z
+    .object({ company: z.string(), taxId: z.string(), address: z.string(), email: z.string() })
+    .nullish()
+    .transform((i) => i ?? null),
 });
 export type Contact = z.infer<typeof contactSchema>;
 

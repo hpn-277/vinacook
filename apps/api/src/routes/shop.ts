@@ -4,7 +4,7 @@ import { z } from "zod";
 import { pgFailure } from "@noodle/core/action";
 import { db } from "@noodle/core/db";
 import { formatVnd } from "@noodle/core/domain/money";
-import { destination, phone } from "@noodle/core/form";
+import { destination, invoice, phone } from "@noodle/core/form";
 import { orderItems, placeOrder, saleIdForRefCode } from "@noodle/core/orders";
 import { REF_COOKIE } from "@noodle/core/ref";
 import { REORDER_FIELDS, toReorderSource } from "@noodle/core/reorder";
@@ -13,6 +13,7 @@ import { role, valid } from "../http";
 const contact = {
   phone,
   destination,
+  invoice,
   note: z.string().trim().default(""),
   items: orderItems,
 };

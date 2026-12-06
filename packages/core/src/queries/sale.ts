@@ -1,6 +1,7 @@
 import { unwrap } from "../action";
 import { db } from "../db";
 import { formatDestination, HCMC, type Country, type Destination } from "../domain/destination";
+import { invoiceFromColumns } from "../domain/invoice";
 import { localDate, parseIsoDate, type IsoDate } from "../domain/time";
 import { loadCatalog } from "../orders";
 import { monthRange, today } from "../period";
@@ -137,7 +138,7 @@ export const normalizePhone = (raw: unknown) => (typeof raw === "string" ? raw.r
 /** A phone's existing customer, and whether it is credited to a sale other than `meId`. */
 export async function customerLookup(phone: string, meId: number) {
   if (!phone) return null;
-  const { data } = await db().from("customers").select("name, phone, default_address, default_district, default_country, default_region, default_postcode, company, sale_id, staff(name)").eq("phone", phone).maybeSingle();
+  const { data } = await db().from("customers").select("name, phone, default_address, default_district, default_country, default_region, default_postcode, company, default_invoice_company, default_invoice_tax_id, default_invoice_address, default_invoice_email, sale_id, staff(name)").eq("phone", phone).maybeSingle();
   if (!data) return { found: null, ownedByOther: false, ownerName: null };
   return {
     found: {
@@ -151,6 +152,12 @@ export async function customerLookup(phone: string, meId: number) {
         address: data.default_address ?? "",
         company: data.company,
       } satisfies Destination,
+      invoice: invoiceFromColumns({
+        company: data.default_invoice_company,
+        taxId: data.default_invoice_tax_id,
+        address: data.default_invoice_address,
+        email: data.default_invoice_email,
+      }),
     },
     ownedByOther: data.sale_id != null && data.sale_id !== meId,
     ownerName: data.staff?.name ?? null,

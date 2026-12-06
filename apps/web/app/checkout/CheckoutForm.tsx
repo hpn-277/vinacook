@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { startTransition, useActionState, useEffect, useState } from "react";
 import { rememberContact, setCart, useCart, useContact } from "@/components/shop/cart";
-import { destination, submit, type MutationResult } from "@/lib/mutations";
+import { destination, invoice, submit, type MutationResult } from "@/lib/mutations";
 import { DestinationFields, type DestinationErrors } from "@/components/DestinationFields";
+import { InvoiceFields, type InvoiceErrors } from "@/components/InvoiceFields";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -32,6 +33,7 @@ export function CheckoutForm({ catalog, reorder }: { catalog: CatalogProduct[]; 
         name: String(fd.get("name")).trim(),
         phone: String(fd.get("phone")).replace(/[\s.-]/g, ""),
         destination: destination(fd),
+        invoice: invoice(fd),
       });
     }
     return result;
@@ -41,9 +43,10 @@ export function CheckoutForm({ catalog, reorder }: { catalog: CatalogProduct[]; 
   }, [state]);
 
   const errors = (state && !state.ok && state.fields) || {};
-  const destinationErrors = Object.fromEntries(
-    Object.entries(errors).flatMap(([k, v]) => (k.startsWith("destination.") ? [[k.slice(12), v]] : [])),
-  ) as DestinationErrors;
+  const nested = (prefix: string) =>
+    Object.fromEntries(Object.entries(errors).flatMap(([k, v]) => (k.startsWith(`${prefix}.`) ? [[k.slice(prefix.length + 1), v]] : [])));
+  const destinationErrors = nested("destination") as DestinationErrors;
+  const invoiceErrors = nested("invoice") as InvoiceErrors;
 
   if (state?.ok) {
     return (
@@ -113,6 +116,7 @@ export function CheckoutForm({ catalog, reorder }: { catalog: CatalogProduct[]; 
             <FieldError>{errors.phone}</FieldError>
           </Field>
           <DestinationFields id="checkout" value={prefill?.destination} errors={destinationErrors} />
+          <InvoiceFields id="checkout" value={prefill?.invoice} errors={invoiceErrors} />
           <Field data-invalid={!!errors.note}>
             <FieldLabel htmlFor="checkout-note">Ghi chú</FieldLabel>
             <Textarea id="checkout-note" name="note" rows={2} aria-invalid={!!errors.note || undefined} />
@@ -123,7 +127,7 @@ export function CheckoutForm({ catalog, reorder }: { catalog: CatalogProduct[]; 
           </Button>
         </FieldGroup>
       </fieldset>
-      {state && !state.ok && !errors.name && !errors.phone && !errors.note && Object.keys(destinationErrors).length === 0 && (
+      {state && !state.ok && !errors.name && !errors.phone && !errors.note && Object.keys(destinationErrors).length === 0 && Object.keys(invoiceErrors).length === 0 && (
         <Alert variant="destructive">
           <AlertDescription>{state.error}</AlertDescription>
         </Alert>

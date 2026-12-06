@@ -30,10 +30,17 @@ export const destination = (fd: FormData) => ({
   company: text(fd, "company") || null,
 });
 
+/** The fields of components/InvoiceFields; unchecked means KHÁCH LẺ. */
+export const invoice = (fd: FormData) =>
+  checked(fd, "invoice")
+    ? { company: text(fd, "invoice_company"), taxId: text(fd, "invoice_tax_id"), address: text(fd, "invoice_address"), email: text(fd, "invoice_email") }
+    : null;
+
 const contact = (fd: FormData) => ({
   name: text(fd, "name"),
   phone: text(fd, "phone"),
   destination: destination(fd),
+  invoice: invoice(fd),
   note: text(fd, "note"),
 });
 

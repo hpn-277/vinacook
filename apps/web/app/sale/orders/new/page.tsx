@@ -6,6 +6,7 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { requireRole } from "@/lib/auth";
 import { DestinationFields } from "@/components/DestinationFields";
+import { InvoiceFields } from "@/components/InvoiceFields";
 import { customerLookup, normalizePhone, orderForm } from "@noodle/core/queries/sale";
 
 export default async function NewStaffOrderPage({ searchParams }: PageProps<"/sale/orders/new">) {
@@ -47,6 +48,7 @@ export default async function NewStaffOrderPage({ searchParams }: PageProps<"/sa
                 <Input id="order-name" name="name" required defaultValue={found?.name ?? ""} />
               </Field>
               <DestinationFields id="order" value={found?.destination} />
+              <InvoiceFields id="order" value={found?.invoice} />
             </FieldGroup>
           </CardContent>
         </Card>

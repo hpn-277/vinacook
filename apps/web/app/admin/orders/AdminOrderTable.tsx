@@ -50,6 +50,7 @@ export function AdminOrderTable({ orders, role }: { orders: AdminOrder[]; role: 
             </TableCell>
             <TableCell className="max-w-72 min-w-44 text-xs whitespace-normal">
               {o.order_items.map((i) => itemLabel(i)).join(", ")}
+              {o.invoice_company && <div className="mt-0.5 text-muted-foreground">HĐ: {o.invoice_company}</div>}
               {o.note && <div className="mt-0.5 text-muted-foreground">Ghi chú: {o.note}</div>}
               {o.fail_reason && <div className="mt-0.5 text-destructive">Thất bại: {o.fail_reason}</div>}
               <Returned order={o} className="mt-0.5" />
