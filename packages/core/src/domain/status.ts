@@ -1,8 +1,12 @@
 export const ORDER_STATUSES = ["pending_review", "placed", "in_production", "ready", "assigned", "out_for_delivery", "delivered", "failed", "cancelled"] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
-export const JOB_STATUSES = ["sent", "producing", "shipping", "received"] as const;
+/** In order: a run's status is its least advanced job's (see runStatus). */
+export const JOB_STATUSES = ["sent", "producing", "shipping", "received", "completed"] as const;
 export type JobStatus = (typeof JOB_STATUSES)[number];
+
+/** The company has the goods: received, or received and invoiced. */
+export const goodsReceived = (s: JobStatus) => s === "received" || s === "completed";
 
 export const ORDER_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
   pending_review: ["placed", "cancelled"],
@@ -20,7 +24,8 @@ export const JOB_TRANSITIONS: Record<JobStatus, readonly JobStatus[]> = {
   sent: ["producing", "received"],
   producing: ["shipping", "received"],
   shipping: ["received"],
-  received: [],
+  received: ["completed"],
+  completed: [],
 };
 
 export const MACHINES = {
@@ -48,10 +53,11 @@ export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
 };
 
 export const JOB_STATUS_LABEL: Record<JobStatus, string> = {
-  sent: "Chờ xác nhận",
+  sent: "Chờ nhận sản xuất",
   producing: "Đang sản xuất",
-  shipping: "Đang giao hàng",
+  shipping: "Xưởng đã giao",
   received: "Đã nhận hàng",
+  completed: "Hoàn tất",
 };
 
 /**
@@ -59,11 +65,15 @@ export const JOB_STATUS_LABEL: Record<JobStatus, string> = {
  * or reopen-day (in_production/ready -> placed, whole day only). cancelled -> placed ("Khôi phục") is refused by the
  * database once the order's production day is past or closed, and lands on pending_review for a customer's order never approved.
  */
-/** The one step a factory takes itself on a sent day: confirm the order, then ship the finished goods. The manager receives. */
-export const FACTORY_JOB_STEP: Partial<Record<JobStatus, { to: JobStatus; label: string; done: string }>> = {
-  sent: { to: "producing", label: "Xác nhận đã nhận đơn", done: "Đã xác nhận đơn, bắt đầu sản xuất" },
-  producing: { to: "shipping", label: "Đã xong, đang giao hàng", done: "Đã báo đang giao hàng cho công ty" },
-};
+/**
+ * The steps a factory takes itself on a sent day: accept the order, then report the goods delivered (with a delivery photo).
+ * The manager receives the goods; the run completes once an input invoice is on file (see production-run.ts).
+ */
+export const FACTORY_JOB_STEP = {
+  sent: { to: "producing", label: "NHẬN SẢN XUẤT", done: "Đã nhận sản xuất" },
+  producing: { to: "shipping", label: "ĐÃ GIAO", done: "Đã báo giao hàng cho công ty" },
+} as const satisfies Partial<Record<JobStatus, { to: JobStatus; label: string; done: string }>>;
+export type FactoryStepFrom = keyof typeof FACTORY_JOB_STEP;
 
 export const MANAGER_ORDER_MOVES: Partial<Record<OrderStatus, readonly OrderStatus[]>> = {
   pending_review: ["cancelled"],

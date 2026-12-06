@@ -63,6 +63,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"external_shipments": {
+                  Row: {
+                    "booked_at": string,"booked_by": number | null,"booking_photo_path": string,"carrier": Database["public"]['Enums']["ship_carrier"],"carrier_other": string | null,"fail_note": string | null,"fail_reason": Database["public"]['Enums']["ship_fail_reason"] | null,"fee": number,"id": number,"note": string | null,"order_id": number,"resolved_at": string | null,"resolved_by": number | null,"shipper_name": string | null,"shipper_phone": string | null,"status": Database["public"]['Enums']["ship_status"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "booked_at"?: string,"booked_by"?: number | null,"booking_photo_path": string,"carrier": Database["public"]['Enums']["ship_carrier"],"carrier_other"?: string | null,"fail_note"?: string | null,"fail_reason"?: Database["public"]['Enums']["ship_fail_reason"] | null,"fee": number,"id"?: never,"note"?: string | null,"order_id": number,"resolved_at"?: string | null,"resolved_by"?: number | null,"shipper_name"?: string | null,"shipper_phone"?: string | null,"status"?: Database["public"]['Enums']["ship_status"]
+                  }
+                  Update: {
+                    "booked_at"?: string,"booked_by"?: number | null,"booking_photo_path"?: string,"carrier"?: Database["public"]['Enums']["ship_carrier"],"carrier_other"?: string | null,"fail_note"?: string | null,"fail_reason"?: Database["public"]['Enums']["ship_fail_reason"] | null,"fee"?: number,"id"?: never,"note"?: string | null,"order_id"?: number,"resolved_at"?: string | null,"resolved_by"?: number | null,"shipper_name"?: string | null,"shipper_phone"?: string | null,"status"?: Database["public"]['Enums']["ship_status"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "external_shipments_booked_by_fkey"
+      columns: ["booked_by"]
+isOneToOne: false
+      referencedRelation: "staff"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "external_shipments_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "external_shipments_resolved_by_fkey"
+      columns: ["resolved_by"]
+isOneToOne: false
+      referencedRelation: "staff"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"factories": {
                   Row: {
                     "active": boolean,"address": string | null,"id": number,"name": string,"phone": string | null
@@ -76,6 +108,32 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"factory_deliveries": {
+                  Row: {
+                    "created_at": string,"date": string,"delivered_by": number,"factory_id": number,"photo_path": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"date": string,"delivered_by": number,"factory_id": number,"photo_path": string
+                  }
+                  Update: {
+                    "created_at"?: string,"date"?: string,"delivered_by"?: number,"factory_id"?: number,"photo_path"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "factory_deliveries_delivered_by_fkey"
+      columns: ["delivered_by"]
+isOneToOne: false
+      referencedRelation: "staff"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "factory_deliveries_factory_id_fkey"
+      columns: ["factory_id"]
+isOneToOne: false
+      referencedRelation: "factories"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"order_items": {
                   Row: {
@@ -283,6 +341,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"purchase_invoices": {
+                  Row: {
+                    "amount": number | null,"content_type": string,"created_at": string,"factory_id": number | null,"file_path": string,"id": number,"invoice_date": string,"kind": Database["public"]['Enums']["purchase_invoice_kind"],"note": string | null,"production_date": string | null,"supplier_name": string | null,"uploaded_by": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount"?: number | null,"content_type": string,"created_at"?: string,"factory_id"?: number | null,"file_path": string,"id"?: never,"invoice_date"?: string,"kind": Database["public"]['Enums']["purchase_invoice_kind"],"note"?: string | null,"production_date"?: string | null,"supplier_name"?: string | null,"uploaded_by": number
+                  }
+                  Update: {
+                    "amount"?: number | null,"content_type"?: string,"created_at"?: string,"factory_id"?: number | null,"file_path"?: string,"id"?: never,"invoice_date"?: string,"kind"?: Database["public"]['Enums']["purchase_invoice_kind"],"note"?: string | null,"production_date"?: string | null,"supplier_name"?: string | null,"uploaded_by"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "purchase_invoices_factory_id_fkey"
+      columns: ["factory_id"]
+isOneToOne: false
+      referencedRelation: "factories"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "purchase_invoices_uploaded_by_fkey"
+      columns: ["uploaded_by"]
+isOneToOne: false
+      referencedRelation: "staff"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"settings": {
                   Row: {
                     "cutoff_time": string,"id": boolean,"timezone": string
@@ -340,6 +424,12 @@ isOneToOne: false
             "advance_factory_jobs":
 { Args: { "p_date": string,"p_factory_id": number,"p_from": Database["public"]['Enums']["job_status"],"p_to": Database["public"]['Enums']["job_status"] }; Returns: number
                            },
+"book_external_shipment":
+{ Args: { "p_carrier": Database["public"]['Enums']["ship_carrier"],"p_carrier_label": string,"p_carrier_other": string,"p_fee": number,"p_note": string,"p_order_id": number,"p_photo_path": string,"p_shipper_name": string,"p_shipper_phone": string,"p_staff_id": number }; Returns: number
+                           },
+"check_ship_access":
+{ Args: { "p_order_id": number,"p_staff_id": number }; Returns: undefined
+                           },
 "close_production_day":
 { Args: { "p_date": string }; Returns: undefined
                            },
@@ -348,10 +438,19 @@ isOneToOne: false
               "commission": number,"commission_pct": number,"delivered_count": number,"delivered_total": number,"name": string,"ref_code": string,"sale_id": number
             }[]
                            },
+"complete_production_runs":
+{ Args: { "p_date": string,"p_factory_ids": (number)[] }; Returns: number
+                           },
 "daily_overview":
 { Args: { "p_from": string,"p_to": string }; Returns: {
               "cancelled": number,"day": string,"kg": number,"orders": number,"paid": number,"revenue": number,"unpaid": number
             }[]
+                           },
+"finish_external_shipment":
+{ Args: { "p_fail_note": string,"p_fail_reason": Database["public"]['Enums']["ship_fail_reason"],"p_fail_text": string,"p_order_id": number,"p_outcome": Database["public"]['Enums']["ship_status"],"p_photo_path": string,"p_staff_id": number }; Returns: undefined
+                           },
+"mark_factory_delivered":
+{ Args: { "p_date": string,"p_factory_id": number,"p_photo_path": string,"p_staff_id": number }; Returns: number
                            },
 "next_ref_code":
 { Args: Record<PropertyKey, never>; Returns: string
@@ -373,7 +472,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "day_status": "open"|"closed","job_status": "sent"|"producing"|"shipping"|"received","order_creator": "customer"|"sale"|"manager","order_status": "pending_review"|"placed"|"in_production"|"ready"|"assigned"|"out_for_delivery"|"delivered"|"failed"|"cancelled","payment_action": "paid"|"unpaid","payment_status": "unpaid"|"paid","product_status": "pending"|"approved"|"rejected","staff_role": "admin"|"manager"|"sale"|"factory"|"driver"
+            "day_status": "open"|"closed","job_status": "sent"|"producing"|"shipping"|"received"|"completed","order_creator": "customer"|"sale"|"manager","order_status": "pending_review"|"placed"|"in_production"|"ready"|"assigned"|"out_for_delivery"|"delivered"|"failed"|"cancelled","payment_action": "paid"|"unpaid","payment_status": "unpaid"|"paid","product_status": "pending"|"approved"|"rejected","purchase_invoice_kind": "invoice"|"bang_ke_02","ship_carrier": "xanh_sm"|"ahamove"|"grab"|"lalamove"|"other","ship_fail_reason": "customer_refused"|"address_not_found"|"other","ship_status": "booked"|"delivered"|"failed","staff_role": "admin"|"manager"|"sale"|"factory"|"driver"|"accountant"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -493,7 +592,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "day_status": ["open", "closed"],"job_status": ["sent", "producing", "shipping", "received"],"order_creator": ["customer", "sale", "manager"],"order_status": ["pending_review", "placed", "in_production", "ready", "assigned", "out_for_delivery", "delivered", "failed", "cancelled"],"payment_action": ["paid", "unpaid"],"payment_status": ["unpaid", "paid"],"product_status": ["pending", "approved", "rejected"],"staff_role": ["admin", "manager", "sale", "factory", "driver"]
+            "day_status": ["open", "closed"],"job_status": ["sent", "producing", "shipping", "received", "completed"],"order_creator": ["customer", "sale", "manager"],"order_status": ["pending_review", "placed", "in_production", "ready", "assigned", "out_for_delivery", "delivered", "failed", "cancelled"],"payment_action": ["paid", "unpaid"],"payment_status": ["unpaid", "paid"],"product_status": ["pending", "approved", "rejected"],"purchase_invoice_kind": ["invoice", "bang_ke_02"],"ship_carrier": ["xanh_sm", "ahamove", "grab", "lalamove", "other"],"ship_fail_reason": ["customer_refused", "address_not_found", "other"],"ship_status": ["booked", "delivered", "failed"],"staff_role": ["admin", "manager", "sale", "factory", "driver", "accountant"]
           }
         }
 } as const

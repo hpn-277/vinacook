@@ -67,8 +67,8 @@ describe("job transitions", () => {
     for (const [from, step] of Object.entries(FACTORY_JOB_STEP)) expect(canTransition("production_jobs", from as JobStatus, step!.to)).toBe(true);
   });
 
-  it("received is terminal", () => {
-    for (const to of JOB_STATUSES) expect(canTransition("production_jobs", "received", to)).toBe(false);
+  it("received only moves on to completed", () => {
+    for (const to of JOB_STATUSES) expect(canTransition("production_jobs", "received", to)).toBe(to === "completed");
   });
 });
 
