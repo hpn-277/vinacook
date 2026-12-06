@@ -67,12 +67,15 @@ end $$;
 create trigger purchase_invoices_delete_guard before delete on purchase_invoices
 for each row execute function guard_invoice_delete();
 
--- "ĐÃ GIAO": records (or replaces) the run's delivery photo and moves its producing jobs to shipping, atomically.
--- Returns the jobs moved; 0 means nothing was producing, so a double tap changes nothing but the photo.
+-- "ĐÃ GIAO": records the run's delivery photo and moves its producing jobs to shipping, atomically.
+-- Returns the jobs moved; 0 means nothing was producing (a double tap), and then nothing is recorded.
 create function mark_factory_delivered(p_factory_id bigint, p_date date, p_photo_path text, p_staff_id bigint) returns integer language plpgsql as $$
 declare
   v_moved integer;
 begin
+  if not exists (select 1 from production_jobs where factory_id = p_factory_id and date = p_date and status = 'producing') then
+    return 0;
+  end if;
   insert into factory_deliveries (date, factory_id, photo_path, delivered_by)
   values (p_date, p_factory_id, p_photo_path, p_staff_id)
   on conflict (date, factory_id) do update set photo_path = excluded.photo_path, delivered_by = excluded.delivered_by, created_at = now();
