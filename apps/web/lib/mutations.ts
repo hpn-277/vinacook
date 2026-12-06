@@ -1,5 +1,6 @@
 import { api } from "@/lib/api";
 import type { Country } from "@noodle/core/domain/destination";
+import type { ShipFailReason } from "@noodle/core/domain/shipping";
 import type { JobStatus, OrderStatus } from "@noodle/core/domain/status";
 import type { StaffRole } from "@noodle/core/staff";
 
@@ -103,7 +104,8 @@ export const mutations = {
   failDelivery: (fd: FormData) => api.driver.orders[":id"].fail.$post({ param: param(fd), json: { reason: text(fd, "reason") } }),
   bookShip: (fd: FormData) => multipart(api.ship[":id"].book.$url({ param: param(fd) }), "POST", fd),
   shipDelivered: (fd: FormData) => multipart(api.ship[":id"].delivered.$url({ param: param(fd) }), "POST", fd),
-  shipFailed: (fd: FormData) => api.ship[":id"].fail.$post({ param: param(fd), json: { reason: text(fd, "reason") } }),
+  shipFailed: (fd: FormData) =>
+    api.ship[":id"].fail.$post({ param: param(fd), json: { reason: text(fd, "reason") as ShipFailReason, note: text(fd, "note") || undefined } }),
   returnOrder: (fd: FormData) => api.driver.orders[":id"].return.$post({ param: param(fd), json: { reason: text(fd, "reason") } }),
 
   advanceFactoryDay: (fd: FormData) =>

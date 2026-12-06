@@ -8,6 +8,7 @@ const LINKS: { href: string; label: string; capability: Capability }[] = [
   { href: "/admin", label: "Tổng quan", capability: "reports.view" },
   { href: "/admin/drivers", label: "Sản lượng tài xế", capability: "reports.view" },
   { href: "/admin/sales", label: "KPI NVKD", capability: "reports.view" },
+  { href: "/admin/shipping", label: "Ship ngoài", capability: "reports.view" },
   { href: "/admin/staff", label: "Nhân viên", capability: "staff.view" },
   { href: "/admin/products", label: "Sản phẩm", capability: "catalog.manage" },
 ];

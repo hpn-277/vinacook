@@ -29,7 +29,7 @@ export const orders = new Hono()
     const order = unwrap(await db().from("orders").select("code, status, driver_id").eq("id", orderId).single());
     if (!orderMoves(me.role, order.status).includes(to)) throw new DomainError("Thao tác không hợp lệ cho đơn này");
     // Back to Đã nhận hàng drops the driver or the outside carrier, so the order can be dispatched afresh.
-    const redispatch = { driver_id: null, departed_at: null, ship_carrier: null, ship_fee: null, ship_note: null, ship_booking_photo_path: null };
+    const redispatch = { driver_id: null, departed_at: null, ship_carrier: null };
     await transition("orders", orderId, to, to === "ready" ? { patch: redispatch } : {});
     if (order.status === "assigned") await logUnassign(me.id, [order.code], order.driver_id);
     return c.json({});

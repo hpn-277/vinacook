@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { OrderActions, PaymentLabel, Returned } from "@/components/AdminOrderCard";
-import { ExternalShip } from "@/components/admin/ExternalShip";
+import { ExternalShip } from "@/components/ExternalShip";
 import { EditContact } from "@/components/EditContact";
 import { ShippingInfo } from "@/components/ShippingInfo";
 import { dialable, formatDestination } from "@noodle/core/domain/destination";
@@ -24,6 +24,7 @@ import { lineLabel } from "@noodle/core/domain/catalog";
 import { CONTACT_EDITABLE, orderMoves } from "@noodle/core/domain/status";
 import { can } from "@noodle/core/permissions";
 import { formatKg, formatVnd } from "@noodle/core/domain/money";
+import { SHIP_FAIL_REASON_LABEL, SHIP_STATUS_LABEL } from "@noodle/core/domain/shipping";
 import { orderDetail, type OrderViewer } from "@noodle/core/queries/order-detail";
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -62,11 +63,10 @@ export async function OrderDetail({
 }) {
   const office = viewer.role !== "sale";
   const edit = can(viewer.role, "orders.edit");
-  const dispatch = can(viewer.role, "orders.dispatch");
   const base = office ? "/admin/orders" : "/sale/orders";
   const detail = await orderDetail(code, viewer);
   if (!detail) notFound();
-  const { order, invoice, creatorLabel, customerSince, photo, bookingPhoto, kg, commission, timeline, jobs, history } = detail;
+  const { order, invoice, creatorLabel, customerSince, photo, shipments, kg, commission, timeline, jobs, history } = detail;
   const moves = office ? orderMoves(viewer.role, order.status) : [];
   const owner = order.customer?.owner;
   const canReview =
@@ -107,7 +107,7 @@ export async function OrderDetail({
             <OrderActions order={order} moves={moves} />
           </div>
         )}
-        {dispatch && (order.status === "ready" || (order.status === "out_for_delivery" && order.ship_carrier)) && (
+        {can(viewer.role, "orders.ship") && (order.status === "ready" || (order.status === "out_for_delivery" && order.ship_carrier)) && (
           <div className="w-full">
             <ExternalShip order={order} />
           </div>
@@ -147,13 +147,7 @@ export async function OrderDetail({
             <Row label="Khách từ">
               {customerSince ?? "—"}
             </Row>
-            {order.ship_carrier ? (
-              <Row label="Ship ngoài">
-                {order.ship_carrier}
-                {order.ship_fee != null && ` · ${formatVnd(order.ship_fee)}`}
-                {order.ship_note && <div className="text-muted-foreground">{order.ship_note}</div>}
-              </Row>
-            ) : (
+            {!order.ship_carrier && (
               <Row label="Tài xế">
                 {order.driver ? (
                   <>
@@ -175,11 +169,38 @@ export async function OrderDetail({
                 )}
               </Row>
             )}
-            {bookingPhoto && (
-              <Row label="Ảnh đặt ship">
-                <Photo src={bookingPhoto} alt={`Ảnh đặt ship ${order.code}`} testId="booking-photo" />
+            {shipments.map((s, i) => (
+              <Row key={s.id} label="Ship ngoài">
+                <div data-testid="shipment">
+                  <span className="font-medium">{s.name}</span> · {formatVnd(s.fee)} · {SHIP_STATUS_LABEL[s.status]}
+                </div>
+                {(s.shipper_name || s.shipper_phone) && (
+                  <div>
+                    Shipper: {s.shipper_name}
+                    {s.shipper_name && s.shipper_phone && " · "}
+                    {s.shipper_phone && (
+                      <a href={`tel:${s.shipper_phone}`} className="text-primary">
+                        {s.shipper_phone}
+                      </a>
+                    )}
+                  </div>
+                )}
+                {s.note && <div className="text-muted-foreground">{s.note}</div>}
+                <div className="text-xs text-muted-foreground">
+                  Đặt lúc {s.at}
+                  {s.booker && ` bởi ${s.booker.name}`}
+                </div>
+                {s.fail_reason && !(order.status === "failed" && i === 0) && (
+                  <div className="text-destructive">
+                    {SHIP_FAIL_REASON_LABEL[s.fail_reason]}
+                    {s.fail_note && `: ${s.fail_note}`}
+                  </div>
+                )}
+                <div className="mt-1">
+                  <Photo src={s.photo} alt={`Ảnh đặt ship ${order.code}`} testId="booking-photo" />
+                </div>
               </Row>
-            )}
+            ))}
             {photo && (
               <Row label="Ảnh giao hàng">
                 <Photo src={photo} alt={`Ảnh giao hàng ${order.code}`} testId="delivery-photo" />
