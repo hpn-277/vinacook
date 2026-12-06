@@ -1,3 +1,4 @@
+import { formatKg } from "./money";
 import { JOB_STATUSES, type JobStatus } from "./status";
 
 /**
@@ -26,6 +27,9 @@ export const invoiceOpen = (status: JobStatus) => JOB_STATUSES.indexOf(status) >
 
 export type PackLine = { product_id: number; pack_name: string; kg_per_unit: number; pack_qty: number };
 export type PackTotal = { pack_name: string; kg_per_unit: number; qty: number };
+
+/** "3 × Bao 30 kg · 2 × Cây 5 kg": the size tells two packs of the same name apart. */
+export const formatPacks = (packs: readonly PackTotal[]) => packs.map((p) => `${p.qty} × ${p.pack_name} ${formatKg(p.kg_per_unit)}`).join(" · ");
 
 /**
  * How many of each pack to make per product, summed over every order: a factory sees totals, never single orders.

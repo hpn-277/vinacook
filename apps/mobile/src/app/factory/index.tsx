@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Linking, View } from "react-native";
 import { formatKg } from "@noodle/core/domain/money";
-import { invoiceOpen } from "@noodle/core/domain/production-run";
+import { formatPacks, invoiceOpen } from "@noodle/core/domain/production-run";
 import { PURCHASE_INVOICE_KIND_LABEL } from "@noodle/core/domain/purchase-invoice";
 import { FACTORY_JOB_STEP } from "@noodle/core/domain/status";
 import type { ProductionRun } from "@noodle/core/queries/production-runs";
@@ -40,7 +40,7 @@ export default function FactoryToday() {
                     <Row key={r.key} style={{ justifyContent: "space-between" }}>
                       <View testID={d.closed ? `job-${r.key}` : `draft-${d.date}-${r.key}`} style={{ flex: 1, gap: 4 }}>
                         <Body style={{ fontWeight: "500" }}>{r.product}</Body>
-                        {r.packs.length > 0 && <Muted>{r.packs.map((p) => `${p.qty} × ${p.pack_name}`).join(" · ")}</Muted>}
+                        {r.packs.length > 0 && <Muted>{formatPacks(r.packs)}</Muted>}
                         {r.status ? <JobBadge status={r.status} /> : <Badge label="Dự kiến" />}
                       </View>
                       <Body>{formatKg(r.kg)}</Body>

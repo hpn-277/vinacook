@@ -10,9 +10,9 @@ type Option = { id: number; name: string; factory: string };
 export function AssignProduct({ factoryId, options }: { factoryId: number; options: Option[] }) {
   if (options.length === 0) return null;
   return (
-    <ActionForm action="assignProductToFactory" className="flex flex-wrap items-center gap-2">
+    <ActionForm action="assignProductToFactory" className="flex flex-col gap-2">
       <input type="hidden" name="factory_id" value={factoryId} />
-      <NativeSelect name="product_id" aria-label="Sản phẩm chuyển về xưởng này" required defaultValue="" className="min-w-0 flex-1">
+      <NativeSelect name="product_id" aria-label="Sản phẩm chuyển về xưởng này" required defaultValue="" className="w-full">
         <NativeSelectOption value="" disabled>
           Chọn sản phẩm của xưởng khác…
         </NativeSelectOption>

@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireRole } from "@/lib/auth";
 import { formatKg } from "@noodle/core/domain/money";
+import { formatPacks } from "@noodle/core/domain/production-run";
 import { FACTORY_JOB_STEP } from "@noodle/core/domain/status";
 import { today } from "@noodle/core/period";
 import { factoryDays } from "@noodle/core/queries/factory";
@@ -60,7 +61,7 @@ function DayTable({ rows, draft }: { rows: RunLine[]; draft: boolean }) {
               <div className="font-medium">{r.product}</div>
               {r.packs.length > 0 && (
                 <div className="text-xs text-muted-foreground" data-testid="pack-totals">
-                  {r.packs.map((p) => `${p.qty} × ${p.pack_name}`).join(" · ")}
+                  {formatPacks(r.packs)}
                 </div>
               )}
             </TableCell>

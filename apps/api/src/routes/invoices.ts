@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import { DomainError, unwrap } from "@noodle/core/action";
+import { check, DomainError, unwrap } from "@noodle/core/action";
 import { db } from "@noodle/core/db";
 import { invoiceOpen, runStatus } from "@noodle/core/domain/production-run";
 import { INVOICE_EXTENSION, invoiceAccess, invoiceFileProblem, PURCHASE_INVOICE_KINDS } from "@noodle/core/domain/purchase-invoice";
@@ -47,7 +47,7 @@ export const invoices = new Hono<ApiEnv>()
       .from("purchase_invoices")
       .insert({ ...fields, file_path: path, content_type: file.type, factory_id: factoryId, production_date: production_date ?? null, uploaded_by: me.id });
     if (inserted.error) await c.env.FILES.delete(`invoices/${path}`);
-    unwrap(inserted);
+    check(inserted);
 
     if (!production_date) return c.json({ message: "Đã lưu hoá đơn" });
     const completed = unwrap(await db().rpc("complete_production_runs", { p_date: production_date, p_factory_ids: [factoryId!] }));

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { evidenceProblem, invoiceOpen, packTotals, runStatus } from "./production-run";
+import { evidenceProblem, formatPacks, invoiceOpen, packTotals, runStatus } from "./production-run";
 import { canDeleteInvoice, INVOICE_MAX_BYTES, invoiceAccess, invoiceFileProblem } from "./purchase-invoice";
 import { canTransition, FACTORY_JOB_STEP, JOB_STATUSES } from "./status";
 
@@ -71,7 +71,7 @@ describe("pack totals", () => {
       { product_id: 1, pack_name: "Thùng", kg_per_unit: 10, pack_qty: 1 },
       { product_id: 1, pack_name: "Thùng", kg_per_unit: 20, pack_qty: 1 },
     ]);
-    expect(totals.get(1)).toHaveLength(2);
+    expect(formatPacks(totals.get(1)!)).toBe("1 × Thùng 20 kg · 1 × Thùng 10 kg");
   });
 });
 

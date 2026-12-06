@@ -37,6 +37,11 @@ alter table purchase_invoices enable row level security;
 insert into status_transitions (machine, from_status, to_status) values ('production_jobs', 'received', 'completed')
 on conflict do nothing;
 
+-- A completed job keeps the kg the company received.
+alter table production_jobs drop constraint production_jobs_check;
+alter table production_jobs add constraint production_jobs_received_kg_set
+  check ((status in ('received', 'completed')) = (received_kg is not null));
+
 create function guard_job_evidence() returns trigger language plpgsql as $$
 begin
   if new.status = 'shipping' and old.status <> 'shipping'
