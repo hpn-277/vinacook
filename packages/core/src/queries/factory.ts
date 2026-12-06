@@ -1,6 +1,7 @@
 import { unwrap } from "../action";
 import { db } from "../db";
 import { goodsReceived, type ProductStatus } from "../domain/status";
+import { DELIVERY_WINDOW_DAYS } from "../domain/delivery-date";
 import { addDays, parseIsoDate } from "../domain/time";
 import { jobKg, jobsInMonth } from "../factory-stats";
 import { today } from "../period";
@@ -12,33 +13,40 @@ export type FactoryDay = { date: string; label: string; closed: boolean; rows: R
 const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 
 /**
- * Today and tomorrow, then earlier runs still waiting for delivery or an invoice. Only totals per product and pack:
+ * Today and tomorrow, any later production day already holding orders (orders placed ahead for a chosen delivery
+ * date), then earlier runs still waiting for delivery or an invoice. Only totals per product and pack:
  * a factory never sees single orders or customers.
  */
 export async function factoryDays(factoryId: number): Promise<FactoryDay[]> {
   const date = today();
-  const dates = [date, addDays(date, 1)];
+  // Production is the day before delivery, and delivery can be chosen up to DELIVERY_WINDOW_DAYS past the default.
+  const horizon = addDays(date, DELIVERY_WINDOW_DAYS + 1);
   const [runs, earlier, closedDays, products] = await Promise.all([
-    productionRuns({ factoryId, dates }),
+    productionRuns({ factoryId, from: date, to: horizon }),
     productionRuns({ factoryId, from: addDays(date, -60), to: addDays(date, -1), notCompleted: true }),
-    db().from("production_days").select("date").eq("status", "closed").in("date", dates).then(unwrap),
+    db().from("production_days").select("date").eq("status", "closed").gte("date", date).lte("date", horizon).then(unwrap),
     db().from("products").select("id, name").eq("factory_id", factoryId).then(unwrap),
   ]);
   const closed = new Set(closedDays.map((d) => d.date));
-  const draftDates = dates.filter((d) => !closed.has(d));
   const productIds = products.map((p) => p.id);
-  const [draftItems, draftPacks] = await Promise.all([
-    draftDates.length && productIds.length
-      ? db()
+  const draftItems = productIds.length
+    ? (
+        await db()
           .from("order_items")
           .select("qty_kg, product_id, orders!inner(production_date, status)")
-          .in("orders.production_date", draftDates)
+          .gte("orders.production_date", date)
+          .lte("orders.production_date", horizon)
           .eq("orders.status", "placed")
           .in("product_id", productIds)
           .then(unwrap)
-      : [],
-    packsByDay(draftDates, productIds, ["placed"]),
-  ]);
+      ).filter((i) => !closed.has(i.orders.production_date))
+    : [];
+  const dates = [...new Set([date, addDays(date, 1), ...runs.map((r) => r.date), ...draftItems.map((i) => i.orders.production_date)])].sort();
+  const draftPacks = await packsByDay(
+    dates.filter((d) => !closed.has(d)),
+    productIds,
+    ["placed"],
+  );
   const productName = new Map(products.map((p) => [p.id, p.name]));
 
   function draftRows(day: string): RunLine[] {
@@ -57,10 +65,11 @@ export async function factoryDays(factoryId: number): Promise<FactoryDay[]> {
     return [...byProduct.values()].sort((a, b) => a.product.localeCompare(b.product, "vi"));
   }
 
-  const upcoming = dates.map((d, i): FactoryDay => {
+  const label = (d: string) => (d === date ? "Hôm nay" : d === addDays(date, 1) ? "Ngày mai" : `Ngày ${dm(d)}`);
+  const upcoming = dates.map((d): FactoryDay => {
     const isClosed = closed.has(d);
     const run = isClosed ? (runs.find((r) => r.date === d) ?? null) : null;
-    return { date: d, label: i === 0 ? "Hôm nay" : "Ngày mai", closed: isClosed, rows: isClosed ? (run?.lines ?? []) : draftRows(d), run };
+    return { date: d, label: label(d), closed: isClosed, rows: isClosed ? (run?.lines ?? []) : draftRows(d), run };
   });
   return [...upcoming, ...earlier.map((run): FactoryDay => ({ date: run.date, label: `Ngày ${dm(run.date)}`, closed: true, rows: run.lines, run }))];
 }

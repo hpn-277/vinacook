@@ -1,11 +1,12 @@
 import { z } from "zod";
-import { DomainError, unwrap } from "./action";
+import { DomainError, FieldError, unwrap } from "./action";
 import { db, type Enums, type Tables } from "./db";
 import type { CatalogProduct } from "./domain/catalog";
 import type { Destination } from "./domain/destination";
 import type { InvoiceInfo } from "./domain/invoice";
 import { priceLines } from "./domain/pricing";
-import { productionDate } from "./domain/time";
+import { defaultDeliveryHint, deliveryWindow, resolveDeliveryDate, type DeliveryWindow } from "./domain/delivery-date";
+import { localDate, productionDate } from "./domain/time";
 
 
 const packQty = z.number().int("Số lượng phải là số nguyên").positive().max(100000);
@@ -15,6 +16,16 @@ export type OrderItemInput = z.infer<typeof orderItems>[number];
 
 export async function getSettings() {
   return unwrap(await db().from("settings").select("*").single());
+}
+
+export type DeliveryOptions = DeliveryWindow & { hint: string };
+
+/** What an order form's "Ngày giao" input allows right now. */
+export async function deliveryOptions(): Promise<DeliveryOptions> {
+  const settings = await getSettings();
+  const now = new Date();
+  const window = deliveryWindow(now, settings.cutoff_time, settings.timezone);
+  return { ...window, hint: defaultDeliveryHint(window, localDate(now, settings.timezone)) };
 }
 
 /** Products on sale with their packs on sale, smallest pack first. */
@@ -43,6 +54,8 @@ type PlaceOrderInput = {
   destination: Destination;
   invoice: InvoiceInfo | null;
   note: string;
+  /** Blank: the default, next morning. */
+  deliveryDate: string;
   items: OrderItemInput[];
   createdBy: Enums<"order_creator">;
   createdByStaffId: number | null;
@@ -53,6 +66,7 @@ const placedOrder = z.object({
   order_id: z.number(),
   code: z.string(),
   production_date: z.string(),
+  delivery_date: z.string(),
   total: z.number(),
   sale_id: z.number().nullable(),
   claimed_by_other: z.boolean(),
@@ -71,6 +85,9 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlacedOrder> {
     return { packId, packQty: qty, kgPerUnit: pack.kg_per_unit, pricePerKg: pack.price_per_kg };
   });
   const priced = priceLines(lines);
+  const now = new Date();
+  const delivery = resolveDeliveryDate(input.deliveryDate, deliveryWindow(now, settings.cutoff_time, settings.timezone));
+  if (!delivery.ok) throw new FieldError("delivery_date", delivery.message);
 
   const result = unwrap(
     await db().rpc("place_order", {
@@ -94,7 +111,8 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlacedOrder> {
         price_per_kg: l.pricePerKg,
         line_total: l.lineTotal,
       })),
-      p_production_date: productionDate(new Date(), settings.cutoff_time, settings.timezone),
+      p_production_date: productionDate(now, settings.cutoff_time, settings.timezone),
+      p_delivery_date: delivery.chosen ? delivery.delivery : undefined,
       p_created_by: input.createdBy,
       p_created_by_staff_id: input.createdByStaffId ?? undefined,
       p_claim_sale_id: input.claimSaleId ?? undefined,

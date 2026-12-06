@@ -40,3 +40,6 @@ export function parseIsoDate(value: string | undefined | null): IsoDate | null {
 export function monthStart(date: IsoDate): IsoDate {
   return `${date.slice(0, 7)}-01` as IsoDate;
 }
+
+/** "2026-12-15" -> "15/12/2026". */
+export const formatDate = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}/${date.slice(0, 4)}`;

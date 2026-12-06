@@ -3,14 +3,14 @@ import { db } from "../db";
 import { formatDestination, HCMC, type Country, type Destination } from "../domain/destination";
 import { invoiceFromColumns } from "../domain/invoice";
 import { localDate, parseIsoDate, type IsoDate } from "../domain/time";
-import { loadCatalog } from "../orders";
+import { deliveryOptions, loadCatalog } from "../orders";
 import { monthRange, today } from "../period";
 
 /** `?month=YYYY-MM`, falling back to the current month. */
 export const monthParam = (raw: unknown): string => (typeof raw === "string" && parseIsoDate(`${raw}-01`)?.slice(0, 7)) || today().slice(0, 7);
 
 const SALE_ORDER_SELECT =
-  "id, code, production_date, status, ship_carrier, total, payment_status, departed_at, phone, country, region, district, postcode, address, company, note, created_at, customers(name, phone), driver:staff!orders_driver_id_fkey(name, phone), order_items(id, pack_name, pack_qty, qty_kg, products(name))";
+  "id, code, production_date, delivery_date, status, ship_carrier, total, payment_status, departed_at, phone, country, region, district, postcode, address, company, note, created_at, customers(name, phone), driver:staff!orders_driver_id_fkey(name, phone), order_items(id, pack_name, pack_qty, qty_kg, products(name))";
 
 /** The sale's orders for one production day (default today), every status, newest first. */
 export async function saleDayOrders(saleId: number, date: string = today()) {
@@ -168,7 +168,8 @@ export type CustomerLookup = Awaited<ReturnType<typeof customerLookup>>;
 
 /** What the staff order form needs: the catalog on sale. */
 export async function orderForm() {
-  return { catalog: await loadCatalog() };
+  const [catalog, delivery] = await Promise.all([loadCatalog(), deliveryOptions()]);
+  return { catalog, delivery };
 }
 
 export type SaleDay = { day: string; orders: number; cancelled: number; kg: number; revenue: number; unpaid: number };

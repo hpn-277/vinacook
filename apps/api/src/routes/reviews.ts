@@ -27,6 +27,8 @@ export const reviews = new Hono().use(can("orders.review")).post("/:id", valid("
     await transition("orders", orderId, "placed", { patch: { ...reviewed, review_note: null } });
     return c.json({ message: `Đã duyệt đơn ${order.code}` });
   }
-  await transition("orders", orderId, "cancelled", { patch: { ...reviewed, review_note: body.note } });
+  await transition("orders", orderId, "cancelled", {
+    patch: { ...reviewed, review_note: body.note, cancelled_by: me.role === "sale" ? "sale" : "manager", cancelled_by_staff_id: me.id },
+  });
   return c.json({ message: `Đơn ${order.code} không hợp lệ, đã hủy` });
 });

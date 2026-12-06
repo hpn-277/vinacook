@@ -3,6 +3,7 @@ import { Linking, Text, View } from "react-native";
 import { itemLabel } from "@noodle/core/domain/catalog";
 import { dialable, formatDestination } from "@noodle/core/domain/destination";
 import { formatVnd } from "@noodle/core/domain/money";
+import { formatDate } from "@noodle/core/domain/time";
 import type { SaleOrder } from "@noodle/core/queries/sale";
 import { Body, Button, Field, Muted, Notice, Row, colors } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -28,7 +29,7 @@ export function ReviewCard({ order: o }: { order: SaleOrder }) {
         </Text>
       </Body>
       <Muted>
-        Ngày SX {o.production_date} · {formatDestination(o)}
+        Giao {formatDate(o.delivery_date)} · {formatDestination(o)}
       </Muted>
       <Muted>{o.order_items.map(itemLabel).join(", ")}</Muted>
       {o.note ? <Muted>Ghi chú: {o.note}</Muted> : null}

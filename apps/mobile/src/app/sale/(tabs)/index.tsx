@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { Pressable, Text } from "react-native";
 import { itemLabel } from "@noodle/core/domain/catalog";
 import { formatVnd } from "@noodle/core/domain/money";
+import { formatDate } from "@noodle/core/domain/time";
 import { ReviewCard } from "@/components/sale/ReviewCard";
 import { OrderBadge } from "@/components/status";
 import { Body, Button, Card, Heading, Loaded, Muted, Row, Screen, Title, colors } from "@/components/ui";
@@ -39,7 +40,7 @@ export default function SaleDashboard() {
                 </Text>
                 <Button label="Ngày sau ›" variant="outline" size="sm" testID="day-next" onPress={() => setDate(shiftDay(d.date, 1))} />
               </Row>
-              <Muted>Tổng {formatVnd(d.day.filter((o) => o.status !== "cancelled").reduce((t, o) => t + o.total, 0))}</Muted>
+              <Muted>Giao sáng {formatDate(shiftDay(d.date, 1))} · Tổng {formatVnd(d.day.filter((o) => o.status !== "cancelled").reduce((t, o) => t + o.total, 0))}</Muted>
               <Button label="Tạo đơn" testID="dashboard-new-order" onPress={() => router.navigate("/sale/new")} />
               {d.day.length === 0 ? (
                 <Muted>Chưa có đơn nào.</Muted>

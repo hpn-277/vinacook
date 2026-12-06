@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
+import { ActionForm } from "@/components/ActionForm";
 import { OrderActions, PaymentLabel, Returned } from "@/components/AdminOrderCard";
 import { ExternalShip } from "@/components/ExternalShip";
 import { EditContact } from "@/components/EditContact";
@@ -10,6 +11,7 @@ import { invoiceLabel } from "@noodle/core/domain/invoice";
 import { PaymentPanel } from "@/components/PaymentPanel";
 import { ReviewActions } from "@/components/ReviewActions";
 import { JobBadge, OrderBadge } from "@/components/status-badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -21,11 +23,14 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { lineLabel } from "@noodle/core/domain/catalog";
-import { CONTACT_EDITABLE, orderMoves } from "@noodle/core/domain/status";
+import { CONTACT_EDITABLE, orderMoves, selfCancellable } from "@noodle/core/domain/status";
 import { can } from "@noodle/core/permissions";
 import { formatKg, formatVnd } from "@noodle/core/domain/money";
 import { SHIP_FAIL_REASON_LABEL, SHIP_STATUS_LABEL } from "@noodle/core/domain/shipping";
+import { formatDate } from "@noodle/core/domain/time";
 import { orderDetail, type OrderViewer } from "@noodle/core/queries/order-detail";
+
+const cancelTime = new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", dateStyle: "short", timeStyle: "short" });
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -97,6 +102,20 @@ export async function OrderDetail({
             {order.review_note && `: ${order.review_note}`}
           </p>
         )}
+        {order.status === "cancelled" && order.cancelled_by && (
+          <p className="w-full text-sm text-muted-foreground" data-testid="cancel-record">
+            Đã huỷ bởi {order.cancelled_by === "customer" ? "khách hàng" : (order.canceller?.name ?? "nhân viên")}
+            {order.cancelled_at && ` lúc ${cancelTime.format(new Date(order.cancelled_at))}`}
+          </p>
+        )}
+        {viewer.role === "sale" && selfCancellable(order.status) && order.sale_id === viewer.saleId && (
+          <ActionForm action="saleCancelOrder" confirm={`Huỷ đơn ${order.code}?`} className="w-full">
+            <input type="hidden" name="code" value={order.code} />
+            <Button variant="destructive" size="sm">
+              Huỷ đơn
+            </Button>
+          </ActionForm>
+        )}
         {canReview && (
           <div className="w-full">
             <ReviewActions order={order} />
@@ -122,6 +141,9 @@ export async function OrderDetail({
               <a href={`tel:${dialable(order.phone, order.country)}`} className="text-primary">
                 {order.phone}
               </a>
+            </Row>
+            <Row label="Ngày giao">
+              <span data-testid="delivery-date">Sáng {formatDate(order.delivery_date)} (rời kho HCM)</span>
             </Row>
             <Row label="Địa chỉ giao">
               {formatDestination(order)}

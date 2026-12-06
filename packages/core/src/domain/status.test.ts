@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canTransition, FACTORY_JOB_STEP, JOB_STATUSES, type JobStatus, MANAGER_ORDER_MOVES, moveLabel, ORDER_STATUSES, orderMoves, type OrderStatus } from "./status";
+import { canTransition, FACTORY_JOB_STEP, JOB_STATUSES, type JobStatus, MANAGER_ORDER_MOVES, moveLabel, ORDER_STATUSES, orderMoves, type OrderStatus, selfCancellable } from "./status";
 
 describe("order transitions", () => {
   it.each([
@@ -115,5 +115,19 @@ describe("orderMoves", () => {
       expect(orderMoves("sale", s)).toEqual([]);
       expect(orderMoves("accountant", s)).toEqual([]);
     }
+  });
+});
+
+describe("self-cancel window (customer or the order's sale)", () => {
+  it("is open exactly until the order is sent to the factory", () => {
+    expect(ORDER_STATUSES.filter(selfCancellable)).toEqual(["pending_review", "placed"]);
+  });
+
+  it("every open status can actually move to cancelled", () => {
+    for (const s of ORDER_STATUSES.filter(selfCancellable)) expect(canTransition("orders", s, "cancelled")).toBe(true);
+  });
+
+  it.each(["in_production", "ready", "assigned", "out_for_delivery", "delivered", "failed", "cancelled"] as const)("is closed once %s", (s) => {
+    expect(selfCancellable(s)).toBe(false);
   });
 });

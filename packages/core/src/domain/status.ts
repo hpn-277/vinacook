@@ -92,6 +92,13 @@ export function orderMoves(role: StaffRole, from: OrderStatus): readonly OrderSt
   return can(role, "orders.dispatch") && from === "assigned" ? ["ready"] : [];
 }
 
+/**
+ * "HUỶ ĐƠN" by the customer (phone + order code) or by the order's sale: only before the company sends the order to the
+ * factory. Anything later needs the admin, because the factory is already producing it.
+ */
+export const SELF_CANCELLABLE = ["pending_review", "placed"] as const satisfies readonly OrderStatus[];
+export const selfCancellable = (status: OrderStatus) => (SELF_CANCELLABLE as readonly OrderStatus[]).includes(status);
+
 /** Phone and address can be corrected until the order is delivered or cancelled. */
 export const CONTACT_EDITABLE = (status: OrderStatus) => status !== "delivered" && status !== "cancelled";
 
