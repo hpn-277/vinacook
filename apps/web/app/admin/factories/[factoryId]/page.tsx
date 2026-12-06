@@ -15,7 +15,7 @@ import { db } from "@noodle/core/db";
 import { canDeleteInvoice, INVOICE_STAFF_ROLES, invoiceAccess } from "@noodle/core/domain/purchase-invoice";
 import { formatKg } from "@noodle/core/domain/money";
 import { goodsReceived } from "@noodle/core/domain/status";
-import { addDays, parseIsoDate } from "@noodle/core/domain/time";
+import { addDays, parseIsoDate, type IsoDate } from "@noodle/core/domain/time";
 import { jobKg, jobsInMonth, nextMonth } from "@noodle/core/factory-stats";
 import { today } from "@noodle/core/period";
 import { productionRuns } from "@noodle/core/queries/production-runs";
@@ -32,13 +32,13 @@ export default async function FactoryMonthPage({ params, searchParams }: PagePro
   const { data: factory } = await db().from("factories").select("id, name, address, phone, active").eq("id", factoryId).maybeSingle();
   if (!factory) notFound();
 
-  const [jobs, runs, products] = await Promise.all([
+  const [jobs, runs, catalog] = await Promise.all([
     jobsInMonth(month, factoryId),
-    productionRuns({ factoryId, from: `${month}-01`, to: addDays(`${nextMonth(month)}-01`, -1) }),
+    productionRuns({ factoryId, from: `${month}-01`, to: addDays(`${nextMonth(month)}-01` as IsoDate, -1) }),
     db().from("products").select("id, name, status, active, factory_id, factories(name)").order("name").then(unwrap),
   ]);
-  const made = products.filter((p) => p.factory_id === factoryId);
-  const others = products.filter((p) => p.factory_id !== factoryId).map((p) => ({ id: p.id, name: p.name, factory: p.factories?.name ?? "?" }));
+  const made = catalog.filter((p) => p.factory_id === factoryId);
+  const others = catalog.filter((p) => p.factory_id !== factoryId).map((p) => ({ id: p.id, name: p.name, factory: p.factories?.name ?? "?" }));
   const days = [...Map.groupBy(jobs, (j) => j.date)];
   const produced = jobs.filter((j) => goodsReceived(j.status)).reduce((s, j) => s + jobKg(j), 0);
   const producing = jobs.filter((j) => !goodsReceived(j.status)).reduce((s, j) => s + j.qty_kg, 0);
