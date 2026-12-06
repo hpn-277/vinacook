@@ -1,6 +1,6 @@
 import { api } from "@/lib/api";
 import type { Country } from "@noodle/core/domain/destination";
-import type { JobStatus, OrderStatus } from "@noodle/core/domain/status";
+import type { OrderStatus } from "@noodle/core/domain/status";
 import type { StaffRole } from "@noodle/core/staff";
 
 const text = (fd: FormData, name: string) => String(fd.get(name) ?? "");
@@ -94,6 +94,9 @@ export const mutations = {
     return fd.get("id") ? api.factories[":id"].$patch({ param: param(fd, "id"), json }) : api.factories.$post({ json });
   },
 
+  assignProductToFactory: (fd: FormData) =>
+    api.factories[":id"].products.$post({ param: param(fd, "factory_id"), json: { product_id: num(fd, "product_id") } }),
+
   createStaff: (fd: FormData) => api.staff.$post({ json: { email: text(fd, "email"), ...staffFields(fd) } }),
   updateStaff: (fd: FormData) => api.staff[":id"].$patch({ param: param(fd, "id"), json: { active: checked(fd, "active"), ...staffFields(fd) } }),
   sendPasswordLink: (fd: FormData) => api.staff[":id"]["password-link"].$post({ param: param(fd, "id") }),
@@ -106,10 +109,15 @@ export const mutations = {
   shipFailed: (fd: FormData) => api.ship[":id"].fail.$post({ param: param(fd), json: { reason: text(fd, "reason") } }),
   returnOrder: (fd: FormData) => api.driver.orders[":id"].return.$post({ param: param(fd), json: { reason: text(fd, "reason") } }),
 
-  advanceFactoryDay: (fd: FormData) =>
-    api.factory.days[":date"].advance.$post({ param: day(fd), json: { from: text(fd, "from") as JobStatus } }),
+  acceptFactoryDay: (fd: FormData) => api.factory.days[":date"].accept.$post({ param: day(fd) }),
+  /** Fields `date` and the required `photo`. */
+  deliverFactoryDay: (fd: FormData) => multipart(api.factory.days[":date"].deliver.$url({ param: day(fd) }), "POST", fd),
   submitProduct: (fd: FormData) =>
     fd.get("id") ? multipart(api.factory.products[":id"].$url({ param: param(fd, "id") }), "PATCH", fd) : multipart(api.factory.products.$url(), "POST", fd),
+
+  /** Fields of components/InvoiceUploadDialog: `file`, `kind`, and optionally the run (`factory_id`, `production_date`). */
+  uploadInvoice: (fd: FormData) => multipart(api.invoices.$url(), "POST", fd),
+  deleteInvoice: (fd: FormData) => api.invoices[":id"].$delete({ param: param(fd, "id") }),
 
   setPayment: (fd: FormData) =>
     api.payments.$post({ json: { order_ids: ids(fd, "order_id"), paid: text(fd, "paid") === "paid", note: text(fd, "note") || undefined } }),

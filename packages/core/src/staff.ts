@@ -9,6 +9,7 @@ export const ROLE_HOME: Record<StaffRole, string> = {
   sale: "/sale",
   factory: "/factory",
   driver: "/driver",
+  accountant: "/admin/factories",
 };
 
 export const ROLE_LABEL: Record<StaffRole, string> = {
@@ -17,6 +18,7 @@ export const ROLE_LABEL: Record<StaffRole, string> = {
   sale: "NVKD",
   factory: "Xưởng",
   driver: "Tài xế",
+  accountant: "Kế toán",
 };
 
 export async function staffByAuthUser(authUserId: string): Promise<Staff | null> {

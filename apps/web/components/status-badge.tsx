@@ -25,6 +25,7 @@ const JOB_TONE: Record<JobStatus, string> = {
   producing: "bg-indigo-100 text-indigo-900",
   shipping: "bg-blue-100 text-blue-900",
   received: "bg-teal-100 text-teal-900",
+  completed: "bg-green-100 text-green-900",
 };
 
 export function OrderBadge({ status }: { status: OrderStatus }) {

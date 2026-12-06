@@ -4,21 +4,27 @@ import { Fragment } from "react";
 import { AutoSubmitForm } from "@/components/AutoSubmitForm";
 import { FactoryDialog } from "@/components/admin/FactoryDialog";
 import { PageTitle } from "@/components/page-title";
+import { RunEvidence } from "@/components/RunEvidence";
 import { JobBadge } from "@/components/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireRole } from "@/lib/auth";
+import { unwrap } from "@noodle/core/action";
 import { db } from "@noodle/core/db";
+import { canDeleteInvoice, INVOICE_STAFF_ROLES, invoiceAccess } from "@noodle/core/domain/purchase-invoice";
 import { formatKg } from "@noodle/core/domain/money";
-import { parseIsoDate } from "@noodle/core/domain/time";
-import { jobKg, jobsInMonth } from "@noodle/core/factory-stats";
+import { goodsReceived } from "@noodle/core/domain/status";
+import { addDays, parseIsoDate } from "@noodle/core/domain/time";
+import { jobKg, jobsInMonth, nextMonth } from "@noodle/core/factory-stats";
 import { today } from "@noodle/core/period";
+import { productionRuns } from "@noodle/core/queries/production-runs";
+import { AssignProduct } from "./AssignProduct";
 
 const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 
 export default async function FactoryMonthPage({ params, searchParams }: PageProps<"/admin/factories/[factoryId]">) {
-  await requireRole("admin");
+  const me = await requireRole(...INVOICE_STAFF_ROLES);
   const factoryId = Number((await params).factoryId);
   const raw = (await searchParams).month;
   const month = (typeof raw === "string" && parseIsoDate(`${raw}-01`)?.slice(0, 7)) || today().slice(0, 7);
@@ -26,10 +32,16 @@ export default async function FactoryMonthPage({ params, searchParams }: PagePro
   const { data: factory } = await db().from("factories").select("id, name, address, phone, active").eq("id", factoryId).maybeSingle();
   if (!factory) notFound();
 
-  const jobs = await jobsInMonth(month, factoryId);
+  const [jobs, runs, products] = await Promise.all([
+    jobsInMonth(month, factoryId),
+    productionRuns({ factoryId, from: `${month}-01`, to: addDays(`${nextMonth(month)}-01`, -1) }),
+    db().from("products").select("id, name, status, active, factory_id, factories(name)").order("name").then(unwrap),
+  ]);
+  const made = products.filter((p) => p.factory_id === factoryId);
+  const others = products.filter((p) => p.factory_id !== factoryId).map((p) => ({ id: p.id, name: p.name, factory: p.factories?.name ?? "?" }));
   const days = [...Map.groupBy(jobs, (j) => j.date)];
-  const produced = jobs.filter((j) => j.status === "received").reduce((s, j) => s + jobKg(j), 0);
-  const producing = jobs.filter((j) => j.status !== "received").reduce((s, j) => s + j.qty_kg, 0);
+  const produced = jobs.filter((j) => goodsReceived(j.status)).reduce((s, j) => s + jobKg(j), 0);
+  const producing = jobs.filter((j) => !goodsReceived(j.status)).reduce((s, j) => s + j.qty_kg, 0);
   const products = [...Map.groupBy(jobs, (j) => j.products?.name ?? "?")]
     .map(([name, js]) => ({ name, kg: js.reduce((s, j) => s + jobKg(j), 0), jobs: js.length }))
     .sort((a, b) => b.kg - a.kg);
@@ -37,7 +49,7 @@ export default async function FactoryMonthPage({ params, searchParams }: PagePro
   const peak = days.reduce((m, [, js]) => Math.max(m, js.reduce((s, j) => s + jobKg(j), 0)), 0);
 
   const tiles = [
-    { label: "Đã sản xuất", value: formatKg(produced), note: `${jobs.filter((j) => j.status === "received").length} mặt hàng đã nhận` },
+    { label: "Đã sản xuất", value: formatKg(produced), note: `${jobs.filter((j) => goodsReceived(j.status)).length} mặt hàng đã nhận` },
     { label: "Đang sản xuất", value: formatKg(producing), note: producing ? "Chờ quản lý nhận hàng" : "Không có" },
     { label: "Ngày có đơn", value: String(days.length), note: days.length ? `TB ${formatKg(Math.round(total / days.length))}/ngày` : "—" },
     { label: "Ngày cao nhất", value: formatKg(peak), note: "Tổng kg một ngày" },
@@ -45,8 +57,8 @@ export default async function FactoryMonthPage({ params, searchParams }: PagePro
 
   return (
     <>
-      <Link href="/admin/staff?role=factory" className="mb-3 inline-block text-sm text-muted-foreground hover:text-foreground">
-        ‹ Nhân viên · Xưởng
+      <Link href="/admin/factories" className="mb-3 inline-block text-sm text-muted-foreground hover:text-foreground">
+        ‹ Xưởng sản xuất
       </Link>
       <div className="flex flex-wrap items-center justify-between gap-3 [&_h1]:mb-0">
         <PageTitle>
@@ -55,7 +67,7 @@ export default async function FactoryMonthPage({ params, searchParams }: PagePro
             {[factory.address, factory.phone, !factory.active && "Ngừng hoạt động"].filter(Boolean).join(" · ")}
           </span>
         </PageTitle>
-        <FactoryDialog factory={factory} />
+        {me.role === "admin" && <FactoryDialog factory={factory} />}
       </div>
       <AutoSubmitForm action={`/admin/factories/${factoryId}`} className="mb-4">
         <Input type="month" name="month" defaultValue={month} aria-label="Chọn tháng" className="w-auto" />
@@ -71,6 +83,70 @@ export default async function FactoryMonthPage({ params, searchParams }: PagePro
             </CardContent>
           </Card>
         ))}
+      </div>
+
+      <div className="mb-4 grid gap-4 lg:grid-cols-[2fr_1fr]">
+        <Card size="sm">
+          <CardHeader>
+            <CardTitle>
+              <h2>Lô sản xuất · ảnh giao hàng và hoá đơn đầu vào</h2>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {runs.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Không có lô sản xuất trong tháng.</p>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Ngày</TableHead>
+                    <TableHead>Trạng thái</TableHead>
+                    <TableHead>Chứng từ</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {runs.map((r) => (
+                    <TableRow key={r.date} data-run={r.date}>
+                      <TableCell className="align-top tabular-nums">{dm(r.date)}</TableCell>
+                      <TableCell className="align-top">
+                        <JobBadge status={r.status} />
+                      </TableCell>
+                      <TableCell className="whitespace-normal">
+                        <RunEvidence run={r} canUpload={invoiceAccess(me, factoryId)} canDelete={canDeleteInvoice(me)} today={today()} />
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card size="sm" className="self-start">
+          <CardHeader>
+            <CardTitle>
+              <h2>Sản phẩm của xưởng ({made.length})</h2>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-xs text-muted-foreground">
+              Mỗi sản phẩm thuộc một xưởng. Khi gửi đơn, số kg của sản phẩm đi về xưởng này. Đổi giá và quy cách ở trang Sản phẩm.
+            </p>
+            {made.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Chưa có sản phẩm.</p>
+            ) : (
+              <ul className="space-y-1 text-sm" data-testid="factory-products">
+                {made.map((p) => (
+                  <li key={p.id} className="flex items-center justify-between gap-2">
+                    <span className={p.active ? "font-medium" : "text-muted-foreground"}>{p.name}</span>
+                    {!p.active && <span className="text-xs text-muted-foreground">{p.status === "approved" ? "Ngừng bán" : "Chưa duyệt"}</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {me.role === "admin" && <AssignProduct factoryId={factoryId} options={others} />}
+          </CardContent>
+        </Card>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">

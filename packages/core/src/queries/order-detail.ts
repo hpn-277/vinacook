@@ -2,7 +2,7 @@ import { unwrap } from "../action";
 import { db } from "../db";
 import type { Country } from "../domain/destination";
 import { invoiceFromColumns } from "../domain/invoice";
-import type { OrderStatus } from "../domain/status";
+import { goodsReceived, type OrderStatus } from "../domain/status";
 import { deliveryPhotoUrl } from "../files";
 
 export type OrderViewer = { role: "admin" | "manager" } | { role: "sale"; saleId: number };
@@ -113,7 +113,7 @@ export async function orderDetail(code: string, viewer: OrderViewer) {
   ]);
 
   const owner = order.customer?.owner;
-  const received = jobs.filter((j) => j.status === "received").map((j) => j.updated_at);
+  const received = jobs.filter((j) => goodsReceived(j.status)).map((j) => j.updated_at);
   const timeline: TimelineStep[] = [
     { label: "Đặt hàng", at: when(order.created_at), note: CREATED_BY[order.created_by] + (order.creator ? ` (${order.creator.name})` : "") },
     { label: "Gửi đơn cho xưởng", at: when(day.data?.closed_at), note: day.data?.status === "closed" ? "Đã gửi" : "Chưa gửi" },

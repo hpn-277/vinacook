@@ -7,6 +7,7 @@ import { driver } from "./routes/driver";
 import { factories } from "./routes/factories";
 import { factory } from "./routes/factory";
 import { files } from "./routes/files";
+import { invoices } from "./routes/invoices";
 import { orders } from "./routes/orders";
 import { ship } from "./routes/ship";
 import { payments } from "./routes/payments";
@@ -28,6 +29,7 @@ const v1 = new Hono()
   .route("/staff", staff)
   .route("/driver", driver)
   .route("/factory", factory)
+  .route("/invoices", invoices)
   .route("/payments", payments)
   .route("/sale", sale);
 
