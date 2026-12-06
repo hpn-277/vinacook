@@ -6,6 +6,7 @@ import { can, type Capability } from "@noodle/core/permissions";
 const LINKS: { href: string; label: string; capability: Capability }[] = [
   { href: "/admin/orders", label: "Đơn hàng", capability: "orders.view" },
   { href: "/admin", label: "Tổng quan", capability: "reports.view" },
+  { href: "/admin/reports", label: "Báo cáo", capability: "reports.view" },
   { href: "/admin/drivers", label: "Sản lượng tài xế", capability: "reports.view" },
   { href: "/admin/sales", label: "KPI NVKD", capability: "reports.view" },
   { href: "/admin/shipping", label: "Ship ngoài", capability: "reports.view" },

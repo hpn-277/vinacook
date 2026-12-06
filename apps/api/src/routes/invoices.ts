@@ -3,10 +3,14 @@ import { z } from "zod";
 import { check, DomainError, unwrap } from "@noodle/core/action";
 import { db } from "@noodle/core/db";
 import { invoiceOpen, runStatus } from "@noodle/core/domain/production-run";
-import { INVOICE_EXTENSION, invoiceAccess, invoiceFileProblem, PURCHASE_INVOICE_KINDS } from "@noodle/core/domain/purchase-invoice";
+import { INVOICE_EXTENSION, invoiceAccess, invoiceFileProblem, invoiceLedger, parseInvoiceFilter, PURCHASE_INVOICE_KINDS } from "@noodle/core/domain/purchase-invoice";
+import { invoiceSheet } from "@noodle/core/domain/report-sheets";
 import { id } from "@noodle/core/form";
+import { today } from "@noodle/core/period";
 import { PERMISSIONS } from "@noodle/core/permissions";
-import { can, role, valid, type ApiEnv } from "../http";
+import { purchaseInvoicesInMonth } from "@noodle/core/queries/purchase-invoices";
+import { xlsx } from "@noodle/core/xlsx";
+import { can, role, valid, xlsxResponse, type ApiEnv } from "../http";
 
 const blank = (v: unknown) => (typeof v === "string" && v.trim() === "" ? undefined : v);
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Ngày không hợp lệ");
@@ -26,6 +30,12 @@ const invoiceForm = z.object({
 
 /** Input invoices (hoá đơn đầu vào / bảng kê 02). Linked to a production run, the first one completes the run once goods are received. */
 export const invoices = new Hono<ApiEnv>()
+  /** The /admin/invoices list as Excel, same `month`, `kind`, `factory` query as the page. */
+  .get("/export", can("production.view"), async (c) => {
+    const filter = parseInvoiceFilter(c.req.query(), today());
+    const { rows } = invoiceLedger(await purchaseInvoicesInMonth(filter.month), filter);
+    return xlsxResponse(xlsx([invoiceSheet(rows)]), `vinacook-hoa-don-dau-vao-${filter.month}.xlsx`);
+  })
   .post("/", role(...PERMISSIONS["production.view"], "factory"), valid("form", invoiceForm), async (c) => {
     const me = c.get("staff");
     const { file, factory_id, production_date, ...fields } = c.req.valid("form");

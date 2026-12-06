@@ -77,7 +77,7 @@ function sheetXml(sheet: Sheet): string {
 const sheetName = (name: string) => name.replace(/[[\]:*?/\\]/g, " ").slice(0, 31);
 
 /** The workbook's bytes, sheets in the order given. */
-export function xlsx(sheets: readonly Sheet[]): Uint8Array {
+export function xlsx(sheets: readonly Sheet[]): Uint8Array<ArrayBuffer> {
   const files: Record<string, Uint8Array> = {
     "[Content_Types].xml": strToU8(
       `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
