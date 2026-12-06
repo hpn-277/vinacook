@@ -30,7 +30,7 @@ export const purchaseInvoicesInMonth = (month: string) => purchaseInvoicesBetwee
 /** Every input invoice dated `from` (included) to `to` (excluded), newest first. */
 export async function purchaseInvoicesBetween(from: string, to: string): Promise<InvoiceRow[]> {
   const out: InvoiceRow[] = [];
-  for (let from = 0; ; from += PAGE) {
+  for (let start = 0; ; start += PAGE) {
     const page = unwrap(
       await db()
         .from("purchase_invoices")
@@ -39,7 +39,7 @@ export async function purchaseInvoicesBetween(from: string, to: string): Promise
         .lt("invoice_date", to)
         .order("invoice_date", { ascending: false })
         .order("id", { ascending: false })
-        .range(from, from + PAGE - 1),
+        .range(start, start + PAGE - 1),
     );
     for (const i of page) {
       out.push({
