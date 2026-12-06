@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { unwrap } from "@noodle/core/action";
-import { requireRole } from "@/lib/auth";
+import { requireCan } from "@/lib/auth";
 import { db } from "@noodle/core/db";
 import { formatKg, formatVnd } from "@noodle/core/domain/money";
 import { parseIsoDate } from "@noodle/core/domain/time";
@@ -29,7 +29,7 @@ function daysOf(month: string) {
 const compactVnd = new Intl.NumberFormat("vi-VN", { notation: "compact", maximumFractionDigits: 1 });
 
 export default async function OverviewPage({ searchParams }: PageProps<"/admin">) {
-  await requireRole("admin", "manager");
+  await requireCan("reports.view");
   const raw = (await searchParams).month;
   const month = (typeof raw === "string" && parseIsoDate(`${raw}-01`)?.slice(0, 7)) || today().slice(0, 7);
   const rows = unwrap(await db().rpc("daily_overview", { p_from: `${month}-01`, p_to: `${shiftMonth(month, 1)}-01` }));

@@ -4,12 +4,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { requireRole } from "@/lib/auth";
+import { requireCan } from "@/lib/auth";
 import { DestinationFields } from "@/components/DestinationFields";
 import { customerLookup, normalizePhone, orderForm } from "@noodle/core/queries/sale";
 
 export default async function NewStaffOrderPage({ searchParams }: PageProps<"/sale/orders/new">) {
-  const me = await requireRole("sale", "admin");
+  const me = await requireCan("orders.enter");
   const phone = normalizePhone((await searchParams).phone);
   const [{ catalog }, lookup] = await Promise.all([orderForm(), customerLookup(phone, me.id)]);
   const found = lookup?.found ?? null;

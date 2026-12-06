@@ -8,7 +8,7 @@ import { destination, phone } from "@noodle/core/form";
 import { orderItems, placeOrder, saleIdForRefCode } from "@noodle/core/orders";
 import { REF_COOKIE } from "@noodle/core/ref";
 import { REORDER_FIELDS, toReorderSource } from "@noodle/core/reorder";
-import { role, valid } from "../http";
+import { can, valid } from "../http";
 
 const contact = {
   phone,
@@ -45,7 +45,7 @@ export const shop = new Hono()
     c.header("Cache-Control", "no-store");
     return c.json(data ? toReorderSource(data) : null);
   })
-  .post("/staff-orders", role("sale", "admin"), valid("json", z.object({ name: z.string().trim().min(1, "Nhập tên khách"), ...contact })), async (c) => {
+  .post("/staff-orders", can("orders.enter"), valid("json", z.object({ name: z.string().trim().min(1, "Nhập tên khách"), ...contact })), async (c) => {
     const me = c.get("staff");
     const order = await placeOrder({
       ...c.req.valid("json"),

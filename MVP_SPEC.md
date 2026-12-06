@@ -10,7 +10,7 @@ Next.js (App Router) + Supabase (Postgres + Auth for staff) + Vercel. UI Vietnam
 | Sale | yes | share ref link, enter orders for own customers, see own customers/orders/commission |
 | Manager (admin) | yes | products, factories, staff, commission %, orders, production, receiving, dispatch. The only role that moves orders and production jobs. Sees payment state read-only |
 | Cashier (Thủ quỹ) | yes | `/finance`: confirms payment (gạch nợ), one order or many at once, and undoes it with a reason. The manager may also do this (one click in the orders table, undo on the order page); the accountant may not. |
-| Accountant (Kế toán) | yes | `/finance`: tracks debt and payment history, read-only; cannot confirm payment |
+| Accountant (Kế toán) | yes | `/admin`: every order and its detail read-only, confirms payment and undoes it with a reason, month overview, driver output (`/admin/drivers`), sale KPIs (`/admin/sales`). Cannot cancel, delete, dispatch or edit |
 | Factory | yes | own jobs for today and tomorrow (date, product, kg, status); confirms a sent order, then reports the goods done and on the way; proposes its own products for approval |
 | Driver | yes | see own assigned deliveries, confirm the goods are loaded, mark delivered (optional proof photo) or failed |
 

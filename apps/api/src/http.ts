@@ -4,6 +4,7 @@ import type { Context, ValidationTargets } from "hono";
 import type { z } from "zod";
 import { staffByAuthUser, type Staff, type StaffRole } from "@noodle/core/staff";
 import { db } from "@noodle/core/db";
+import { PERMISSIONS, type Capability, type RoleWith } from "@noodle/core/permissions";
 import { sessionClient } from "./session";
 
 /**
@@ -47,3 +48,6 @@ export const role = <R extends StaffRole>(...roles: R[]) =>
     c.set("staff", staff as Staff & { role: R });
     await next();
   });
+
+/** Office routes guard by capability (packages/core/src/permissions.ts) rather than by naming roles. */
+export const can = <C extends Capability>(capability: C) => role<RoleWith<C>>(...PERMISSIONS[capability]);

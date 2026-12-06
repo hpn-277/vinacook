@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { deliveryArea } from "@noodle/core/domain/destination";
 import { orderMoves } from "@noodle/core/domain/status";
+import { can } from "@noodle/core/permissions";
+import type { StaffRole } from "@noodle/core/staff";
 import { NO_DRIVER } from "./row-filters";
 import { OrderRowMenu } from "@/components/OrderRowMenu";
 import { OrderBadge } from "@/components/status-badge";
@@ -9,7 +11,8 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import { itemLabel } from "@noodle/core/domain/catalog";
 import { formatVnd } from "@noodle/core/domain/money";
 
-export function AdminOrderTable({ orders, role }: { orders: AdminOrder[]; role: "admin" | "manager" }) {
+export function AdminOrderTable({ orders, role }: { orders: AdminOrder[]; role: StaffRole }) {
+  const dispatch = can(role, "orders.dispatch");
   const live = orders.filter((o) => o.status !== "cancelled");
   return (
     <Table>
@@ -28,7 +31,7 @@ export function AdminOrderTable({ orders, role }: { orders: AdminOrder[]; role: 
           <TableRow key={o.id} data-order-code={o.code} data-district={deliveryArea(o)} data-driver={o.driver ? String(o.driver.id) : NO_DRIVER} className={`relative cursor-pointer ${o.status === "cancelled" ? "opacity-60" : ""}`}>
             <TableCell>
               <div className="flex items-start gap-2">
-                {o.status === "ready" && (
+                {dispatch && o.status === "ready" && (
                   <input
                     type="checkbox"
                     form="dispatch-form"
@@ -69,7 +72,7 @@ export function AdminOrderTable({ orders, role }: { orders: AdminOrder[]; role: 
             <TableCell>{o.sale?.name ?? "—"}</TableCell>
             <TableCell>
               <div className="relative z-10 flex justify-center">
-                <OrderRowMenu order={o} moves={orderMoves(role, o.status)} unpayHref={`/admin/orders/${o.code}#thanh-toan`} />
+                <OrderRowMenu order={o} moves={orderMoves(role, o.status)} review={can(role, "orders.review")} unpayHref={`/admin/orders/${o.code}#thanh-toan`} />
               </div>
             </TableCell>
           </TableRow>
