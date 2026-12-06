@@ -5,6 +5,7 @@ import type { z } from "zod";
 import { staffByAuthUser, type Staff, type StaffRole } from "@noodle/core/staff";
 import { db } from "@noodle/core/db";
 import { PERMISSIONS, type Capability, type RoleWith } from "@noodle/core/permissions";
+import { XLSX_TYPE } from "@noodle/core/xlsx";
 import { sessionClient } from "./session";
 
 /**
@@ -51,3 +52,7 @@ export const role = <R extends StaffRole>(...roles: R[]) =>
 
 /** Office routes guard by capability (packages/core/src/permissions.ts) rather than by naming roles. */
 export const can = <C extends Capability>(capability: C) => role<RoleWith<C>>(...PERMISSIONS[capability]);
+
+/** An Excel download; `filename` must be ASCII. */
+export const xlsxResponse = (bytes: Uint8Array<ArrayBuffer>, filename: string) =>
+  new Response(bytes, { headers: { "Content-Type": XLSX_TYPE, "Content-Disposition": `attachment; filename="${filename}"`, "Cache-Control": "no-store" } });

@@ -376,6 +376,9 @@ importers:
       '@supabase/supabase-js':
         specifier: ^2.117.3
         version: 2.118.0
+      fflate:
+        specifier: ^0.8.3
+        version: 0.8.3
       zod:
         specifier: ^4.6.7
         version: 4.6.7

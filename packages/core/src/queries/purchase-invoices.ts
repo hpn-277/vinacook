@@ -25,18 +25,21 @@ export type InvoiceRow = {
 const PAGE = 1000;
 
 /** Every input invoice dated (invoice_date) in `month` (YYYY-MM), newest first. */
-export async function purchaseInvoicesInMonth(month: string): Promise<InvoiceRow[]> {
+export const purchaseInvoicesInMonth = (month: string) => purchaseInvoicesBetween(`${month}-01`, `${nextMonth(month)}-01`);
+
+/** Every input invoice dated `from` (included) to `to` (excluded), newest first. */
+export async function purchaseInvoicesBetween(from: string, to: string): Promise<InvoiceRow[]> {
   const out: InvoiceRow[] = [];
-  for (let from = 0; ; from += PAGE) {
+  for (let start = 0; ; start += PAGE) {
     const page = unwrap(
       await db()
         .from("purchase_invoices")
         .select("id, kind, file_path, content_type, factory_id, production_date, supplier_name, amount, invoice_date, note, created_at, factories(name), staff(name)")
-        .gte("invoice_date", `${month}-01`)
-        .lt("invoice_date", `${nextMonth(month)}-01`)
+        .gte("invoice_date", from)
+        .lt("invoice_date", to)
         .order("invoice_date", { ascending: false })
         .order("id", { ascending: false })
-        .range(from, from + PAGE - 1),
+        .range(start, start + PAGE - 1),
     );
     for (const i of page) {
       out.push({

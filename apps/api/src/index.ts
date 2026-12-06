@@ -12,6 +12,7 @@ import { orders } from "./routes/orders";
 import { ship } from "./routes/ship";
 import { payments } from "./routes/payments";
 import { products } from "./routes/products";
+import { reports } from "./routes/reports";
 import { reviews } from "./routes/reviews";
 import { sale } from "./routes/sale";
 import { shop } from "./routes/shop";
@@ -31,6 +32,7 @@ const v1 = new Hono()
   .route("/factory", factory)
   .route("/invoices", invoices)
   .route("/payments", payments)
+  .route("/reports", reports)
   .route("/sale", sale);
 
 const app = new Hono();

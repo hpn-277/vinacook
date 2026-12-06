@@ -1,4 +1,4 @@
-import { FileText, Trash2 } from "lucide-react";
+import { Download, FileText, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { ActionForm } from "@/components/ActionForm";
 import { AutoSubmitForm } from "@/components/AutoSubmitForm";
@@ -34,6 +34,7 @@ export default async function PurchaseInvoicesPage({ searchParams }: PageProps<"
   ]);
   const ledger = invoiceLedger(all, filter);
   const canDelete = canDeleteInvoice(me);
+  const exportQuery = new URLSearchParams({ month: filter.month, ...(filter.kind && { kind: filter.kind }), ...(filter.factory != null && { factory: String(filter.factory) }) });
 
   const tiles = [
     { id: "count", label: "Số chứng từ", value: String(ledger.count), note: `tháng ${filter.month.slice(5)}/${filter.month.slice(0, 4)}` },
@@ -44,7 +45,15 @@ export default async function PurchaseInvoicesPage({ searchParams }: PageProps<"
     <>
       <div className="flex flex-wrap items-center justify-between gap-3 [&_h1]:mb-0">
         <PageTitle>Hoá đơn đầu vào</PageTitle>
-        <InvoiceUploadDialog runs={runs} today={now} />
+        <div className="flex gap-2">
+          <Button variant="outline" asChild>
+            <a href={`/api/v1/invoices/export?${exportQuery}`} download data-testid="invoice-export">
+              <Download />
+              Tải Excel
+            </a>
+          </Button>
+          <InvoiceUploadDialog runs={runs} today={now} />
+        </div>
       </div>
 
       <AutoSubmitForm action="/admin/invoices" className="my-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap" data-testid="invoice-filters">
