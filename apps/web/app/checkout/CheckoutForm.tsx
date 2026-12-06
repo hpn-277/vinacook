@@ -4,6 +4,7 @@ import Link from "next/link";
 import { startTransition, useActionState, useEffect, useState } from "react";
 import { rememberContact, setCart, useCart, useContact } from "@/components/shop/cart";
 import { destination, invoice, submit, type MutationResult } from "@/lib/mutations";
+import { DeliveryDateField } from "@/components/DeliveryDateField";
 import { DestinationFields, type DestinationErrors } from "@/components/DestinationFields";
 import { InvoiceFields, type InvoiceErrors } from "@/components/InvoiceFields";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -15,10 +16,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { cartLines, lineLabel, type CartLine, type CatalogProduct } from "@noodle/core/domain/catalog";
 import { formatVnd } from "@noodle/core/domain/money";
 import { priceLines, type PricedOrder } from "@noodle/core/domain/pricing";
+import type { DeliveryOptions } from "@noodle/core/orders";
 
 type Reorder = { code: string; skipped: string[] } | null;
 
-export function CheckoutForm({ catalog, reorder }: { catalog: CatalogProduct[]; reorder: Reorder }) {
+export function CheckoutForm({ catalog, reorder, delivery }: { catalog: CatalogProduct[]; reorder: Reorder; delivery: DeliveryOptions }) {
   const cart = useCart();
   const contact = useContact();
   // Only "Đặt lại" fills in the customer; a fresh checkout starts blank. The contact is still remembered for the shop's last-order card.
@@ -117,6 +119,7 @@ export function CheckoutForm({ catalog, reorder }: { catalog: CatalogProduct[]; 
           </Field>
           <DestinationFields id="checkout" value={prefill?.destination} errors={destinationErrors} />
           <InvoiceFields id="checkout" value={prefill?.invoice} errors={invoiceErrors} />
+          <DeliveryDateField id="checkout" options={delivery} error={errors.delivery_date} />
           <Field data-invalid={!!errors.note}>
             <FieldLabel htmlFor="checkout-note">Ghi chú</FieldLabel>
             <Textarea id="checkout-note" name="note" rows={2} aria-invalid={!!errors.note || undefined} />
@@ -127,7 +130,7 @@ export function CheckoutForm({ catalog, reorder }: { catalog: CatalogProduct[]; 
           </Button>
         </FieldGroup>
       </fieldset>
-      {state && !state.ok && !errors.name && !errors.phone && !errors.note && Object.keys(destinationErrors).length === 0 && Object.keys(invoiceErrors).length === 0 && (
+      {state && !state.ok && !errors.name && !errors.phone && !errors.note && !errors.delivery_date && Object.keys(destinationErrors).length === 0 && Object.keys(invoiceErrors).length === 0 && (
         <Alert variant="destructive">
           <AlertDescription>{state.error}</AlertDescription>
         </Alert>

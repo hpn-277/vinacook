@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { requireCan } from "@/lib/auth";
+import { DeliveryDateField } from "@/components/DeliveryDateField";
 import { DestinationFields } from "@/components/DestinationFields";
 import { InvoiceFields } from "@/components/InvoiceFields";
 import { customerLookup, normalizePhone, orderForm } from "@noodle/core/queries/sale";
@@ -12,7 +13,7 @@ import { customerLookup, normalizePhone, orderForm } from "@noodle/core/queries/
 export default async function NewStaffOrderPage({ searchParams }: PageProps<"/sale/orders/new">) {
   const me = await requireCan("orders.enter");
   const phone = normalizePhone((await searchParams).phone);
-  const [{ catalog }, lookup] = await Promise.all([orderForm(), customerLookup(phone, me.id)]);
+  const [{ catalog, delivery }, lookup] = await Promise.all([orderForm(), customerLookup(phone, me.id)]);
   const found = lookup?.found ?? null;
   const ownedByOther = lookup?.ownedByOther ?? false;
 
@@ -49,6 +50,7 @@ export default async function NewStaffOrderPage({ searchParams }: PageProps<"/sa
               </Field>
               <DestinationFields id="order" value={found?.destination} />
               <InvoiceFields id="order" value={found?.invoice} />
+              <DeliveryDateField id="order" options={delivery} />
             </FieldGroup>
           </CardContent>
         </Card>

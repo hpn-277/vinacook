@@ -43,6 +43,7 @@ const contact = (fd: FormData) => ({
   destination: destination(fd),
   invoice: invoice(fd),
   note: text(fd, "note"),
+  delivery_date: text(fd, "delivery_date"),
 });
 
 /**

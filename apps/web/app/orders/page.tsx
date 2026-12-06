@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { unwrap } from "@noodle/core/action";
 import { db } from "@noodle/core/db";
 import { formatVnd } from "@noodle/core/domain/money";
+import { formatDate } from "@noodle/core/domain/time";
 import { REORDER_FIELDS, toReorderSource } from "@noodle/core/reorder";
 
 export default async function OrderLookupPage({ searchParams }: PageProps<"/orders">) {
@@ -18,7 +19,7 @@ export default async function OrderLookupPage({ searchParams }: PageProps<"/orde
     ? unwrap(
         await db()
           .from("orders")
-          .select(`id, status, payment_status, total, ship_carrier, driver:staff!orders_driver_id_fkey(name, phone), ${REORDER_FIELDS}`)
+          .select(`id, status, payment_status, total, ship_carrier, delivery_date, driver:staff!orders_driver_id_fkey(name, phone), ${REORDER_FIELDS}`)
           .eq("phone", phone)
           .order("created_at", { ascending: false })
           .order("id", { referencedTable: "order_items" })
@@ -67,7 +68,7 @@ export default async function OrderLookupPage({ searchParams }: PageProps<"/orde
                       )}
                     </div>
                   )}
-                  <div className="text-muted-foreground">Ngày sản xuất {o.production_date}</div>
+                  <div className="text-muted-foreground" data-testid="delivery-date">Ngày giao: sáng {formatDate(o.delivery_date)}</div>
                   <ul>
                     {source.lines.map((l) => (
                       <li key={l.packId}>{l.label}</li>

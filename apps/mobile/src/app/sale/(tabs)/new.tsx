@@ -6,7 +6,9 @@ import { cartLines, type Cart, type CatalogProduct } from "@noodle/core/domain/c
 import { HCMC, type Destination } from "@noodle/core/domain/destination";
 import { formatKg, formatVnd } from "@noodle/core/domain/money";
 import { priceLines } from "@noodle/core/domain/pricing";
+import type { DeliveryOptions } from "@noodle/core/orders";
 import type { CustomerLookup } from "@noodle/core/queries/sale";
+import { DeliveryDatePicker } from "@/components/sale/DeliveryDatePicker";
 import { DestinationFields } from "@/components/sale/DestinationFields";
 import { InvoiceFields, draftInvoice, invoiceDraft } from "@/components/sale/InvoiceFields";
 import { ProductRow } from "@/components/sale/OrderPicker";
@@ -66,15 +68,15 @@ export default function NewStaffOrder() {
           )}
         </Text>
       )}
-      <Loaded query={q}>{(d) => <OrderForm key={phone} phone={phone} lookup={d.lookup} catalog={d.catalog} />}</Loaded>
+      <Loaded query={q}>{(d) => <OrderForm key={phone} phone={phone} lookup={d.lookup} catalog={d.catalog} delivery={d.delivery} />}</Loaded>
     </Screen>
   );
 }
 
-function OrderForm({ phone: initialPhone, lookup, catalog }: { phone: string; lookup: CustomerLookup; catalog: CatalogProduct[] }) {
+function OrderForm({ phone: initialPhone, lookup, catalog, delivery }: { phone: string; lookup: CustomerLookup; catalog: CatalogProduct[]; delivery: DeliveryOptions }) {
   const found = lookup?.found;
   const blank: Destination = { country: "VN", region: HCMC, district: "", postcode: null, address: "", company: null };
-  const defaults = { phone: initialPhone, name: found?.name ?? "", destination: found?.destination ?? blank, invoice: invoiceDraft(found?.invoice), note: "" };
+  const defaults = { phone: initialPhone, name: found?.name ?? "", destination: found?.destination ?? blank, invoice: invoiceDraft(found?.invoice), note: "", delivery_date: "" };
   const [contact, setContact] = useState(defaults);
   const [cart, setCart] = useState<Cart>({});
   const [query, setQuery] = useState("");
@@ -137,6 +139,7 @@ function OrderForm({ phone: initialPhone, lookup, catalog }: { phone: string; lo
         shown.map((p) => <ProductRow key={p.id} product={p} cart={cart} setQty={setQty} picked={pickedIds.has(p.id)} />)
       )}
 
+      <DeliveryDatePicker options={delivery} value={contact.delivery_date} onChange={(delivery_date) => setContact((c) => ({ ...c, delivery_date }))} />
       <Field label="Ghi chú" testID="order-note" multiline numberOfLines={2} value={contact.note} onChangeText={set("note")} />
 
       <Card testID="order-summary">

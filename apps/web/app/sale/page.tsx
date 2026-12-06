@@ -12,7 +12,7 @@ import { requireRole } from "@/lib/auth";
 import { itemLabel } from "@noodle/core/domain/catalog";
 import { deliveryArea, dialable } from "@noodle/core/domain/destination";
 import { formatVnd } from "@noodle/core/domain/money";
-import { parseIsoDate } from "@noodle/core/domain/time";
+import { addDays, formatDate, parseIsoDate } from "@noodle/core/domain/time";
 import { today } from "@noodle/core/period";
 import { saleDayOrders } from "@noodle/core/queries/sale";
 
@@ -41,7 +41,7 @@ export default async function SaleDashboard({ searchParams }: PageProps<"/sale">
               <h2>{isToday ? "Đơn hàng hôm nay" : `Đơn hàng ngày ${date}`} ({live.length})</h2>
             </CardTitle>
             <p className="text-sm text-muted-foreground" data-testid="day-summary">
-              Ngày sản xuất {date} · Tổng {formatVnd(live.reduce((t, o) => t + o.total, 0))}
+              Ngày sản xuất {date} · Giao sáng {formatDate(addDays(date, 1))} · Tổng {formatVnd(live.reduce((t, o) => t + o.total, 0))}
               {orders.length > live.length && ` · ${orders.length - live.length} đơn đã hủy`}
             </p>
             {toReview.length > 0 && (

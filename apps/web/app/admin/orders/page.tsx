@@ -10,18 +10,22 @@ import { DriverFilter } from "./DriverFilter";
 import { Badge } from "@/components/ui/badge";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { unwrap } from "@noodle/core/action";
 import { requireCan } from "@/lib/auth";
 import { db } from "@noodle/core/db";
 import { can } from "@noodle/core/permissions";
 import { ORDER_STATUS_LABEL, ORDER_STATUSES, type OrderStatus } from "@noodle/core/domain/status";
-import { parseIsoDate } from "@noodle/core/domain/time";
+import { productionDateFor } from "@noodle/core/domain/delivery-date";
+import { addDays, formatDate, parseIsoDate } from "@noodle/core/domain/time";
 import { today } from "@noodle/core/period";
 
 export default async function AdminOrdersPage({ searchParams }: PageProps<"/admin/orders">) {
   const me = await requireCan("orders.view");
   const sp = await searchParams;
-  const date = parseIsoDate(typeof sp.date === "string" ? sp.date : null) ?? today();
+  // A production day's orders all leave the warehouse the next morning, so a delivery date picks the day before.
+  const delivery = parseIsoDate(typeof sp.delivery === "string" ? sp.delivery : null);
+  const date = parseIsoDate(typeof sp.date === "string" ? sp.date : null) ?? (delivery ? productionDateFor(delivery) : today());
 
   const [orders, day, drivers] = await Promise.all([
     db().from("orders").select(ADMIN_ORDER_SELECT).eq("production_date", date).order("created_at", { ascending: false }).order("id", { ascending: false }).order("id", { referencedTable: "order_items" }).then(unwrap) as Promise<AdminOrder[]>,
@@ -44,9 +48,21 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
   return (
     <>
       <PageTitle>Đơn hàng ngày {date}</PageTitle>
-      <Link href={`/admin?month=${date.slice(0, 7)}`} className="mb-3 inline-block text-sm text-muted-foreground hover:text-foreground">
-        ‹ Tổng quan tháng {date.slice(0, 7)}
-      </Link>
+      <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+        <Link href={`/admin?month=${date.slice(0, 7)}`} className="text-muted-foreground hover:text-foreground">
+          ‹ Tổng quan tháng {date.slice(0, 7)}
+        </Link>
+        <span data-testid="day-delivery">Giao sáng {formatDate(addDays(date, 1))}</span>
+        <form className="ml-auto flex items-center gap-2">
+          <label htmlFor="delivery-filter" className="text-muted-foreground">
+            Xem theo ngày giao
+          </label>
+          <Input id="delivery-filter" name="delivery" type="date" defaultValue={addDays(date, 1)} className="h-8 w-auto" />
+          <Button size="sm" variant="outline">
+            Xem
+          </Button>
+        </form>
+      </div>
       <div className="mb-3 flex flex-wrap gap-2">
         {ORDER_STATUSES.filter((s) => counts.get(s)).map((s) => (
           <Badge key={s} variant="outline" className="h-7 bg-card px-2.5 text-sm font-normal">

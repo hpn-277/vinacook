@@ -36,6 +36,7 @@ export type OrderDetailOrder = {
   returner: { name: string } | null;
   departed_at: string | null;
   production_date: string;
+  delivery_date: string;
   created_at: string;
   customers: { name: string } | null;
   sale: { name: string } | null;
@@ -84,7 +85,7 @@ export type OrderDetailOrder = {
 };
 
 // The head mirrors apps/web/components/AdminOrderCard's ADMIN_ORDER_SELECT, which the manager's order actions read.
-const DETAIL_SELECT = `id, code, status, review_note, payment_status, total, phone, country, region, district, postcode, address, company, invoice_company, invoice_tax_id, invoice_address, invoice_email, bl_no, loading_port, note, fail_reason, return_reason, returner:staff!orders_returned_by_fkey(name), departed_at, production_date, created_at, customers(name), sale:staff!orders_sale_id_fkey(name), driver:staff!orders_driver_id_fkey(id, name), order_items(id, pack_name, pack_qty, qty_kg, price_per_kg, line_total, products(name)),
+const DETAIL_SELECT = `id, code, status, review_note, payment_status, total, phone, country, region, district, postcode, address, company, invoice_company, invoice_tax_id, invoice_address, invoice_email, bl_no, loading_port, note, fail_reason, return_reason, returner:staff!orders_returned_by_fkey(name), departed_at, production_date, delivery_date, created_at, customers(name), sale:staff!orders_sale_id_fkey(name), driver:staff!orders_driver_id_fkey(id, name), order_items(id, pack_name, pack_qty, qty_kg, price_per_kg, line_total, products(name)),
   created_by, delivered_at, delivery_photo_path, ship_carrier, sale_id, reviewer:staff!orders_reviewed_by_fkey(name),
   creator:staff!orders_created_by_staff_id_fkey(name),
   driver_contact:staff!orders_driver_id_fkey(phone),

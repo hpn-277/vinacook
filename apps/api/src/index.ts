@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { csrf } from "hono/csrf";
-import { DomainError, PgFailure } from "@noodle/core/action";
+import { DomainError, FieldError, PgFailure } from "@noodle/core/action";
 import { auth } from "./routes/auth";
 import { days } from "./routes/days";
 import { driver } from "./routes/driver";
@@ -39,6 +39,7 @@ const app = new Hono();
 app.use("/api/*", (c, next) => (c.req.header("authorization") ? next() : csrf()(c, next)));
 
 app.onError((e: unknown, c) => {
+  if (e instanceof FieldError) return c.json({ error: e.message, fields: { [e.field]: e.message } }, 400);
   if (e instanceof DomainError) return c.json({ error: e.message }, 400);
   // P0001 = RAISE EXCEPTION from our SQL functions; their text is user-facing Vietnamese.
   if (e instanceof PgFailure && e.code === "P0001") return c.json({ error: e.message }, 400);

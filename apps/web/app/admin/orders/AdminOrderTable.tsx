@@ -10,6 +10,7 @@ import { Returned, type AdminOrder } from "@/components/AdminOrderCard";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { itemLabel } from "@noodle/core/domain/catalog";
 import { formatVnd } from "@noodle/core/domain/money";
+import { formatDate } from "@noodle/core/domain/time";
 
 export function AdminOrderTable({ orders, role }: { orders: AdminOrder[]; role: StaffRole }) {
   const dispatch = can(role, "orders.dispatch");
@@ -46,7 +47,7 @@ export function AdminOrderTable({ orders, role }: { orders: AdminOrder[]; role: 
                     {o.customers?.name}
                   </Link>
                   <div className="text-xs text-muted-foreground">
-                    {o.phone} · {deliveryArea(o)}
+                    {o.phone} · {deliveryArea(o)} · Giao {formatDate(o.delivery_date)}
                   </div>
                 </div>
               </div>

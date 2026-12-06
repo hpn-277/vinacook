@@ -1,5 +1,12 @@
 export class DomainError extends Error {}
 
+/** A DomainError about one form field; the API answers it like a validation failure (`fields`). */
+export class FieldError extends DomainError {
+  constructor(readonly field: string, message: string) {
+    super(message);
+  }
+}
+
 export type PgError = { message: string; code?: string };
 
 /** supabase-js hands back errors as plain objects; Hono only routes thrown Error instances to onError. */

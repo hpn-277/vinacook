@@ -5,6 +5,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { Image, Linking, Pressable, Text, View } from "react-native";
 import { lineLabel } from "@noodle/core/domain/catalog";
+import { formatDate } from "@noodle/core/domain/time";
 import { formatKg, formatVnd } from "@noodle/core/domain/money";
 import { OrderBadge } from "@/components/status";
 import { Body, Card, Heading, Loaded, Muted, Row, Screen, colors } from "@/components/ui";
@@ -79,6 +80,7 @@ export default function SaleOrderDetail() {
                 <Line label="Số điện thoại">
                   <Tel phone={order.phone} />
                 </Line>
+                <Line label="Ngày giao">{`Sáng ${formatDate(order.delivery_date)}`}</Line>
                 <Line label="Địa chỉ giao">{formatDestination(order)}</Line>
                 <Line label="Hoá đơn">
                   <Body testID="order-invoice">

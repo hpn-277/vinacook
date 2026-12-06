@@ -25,6 +25,7 @@ import { CONTACT_EDITABLE, orderMoves } from "@noodle/core/domain/status";
 import { can } from "@noodle/core/permissions";
 import { formatKg, formatVnd } from "@noodle/core/domain/money";
 import { SHIP_FAIL_REASON_LABEL, SHIP_STATUS_LABEL } from "@noodle/core/domain/shipping";
+import { formatDate } from "@noodle/core/domain/time";
 import { orderDetail, type OrderViewer } from "@noodle/core/queries/order-detail";
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -122,6 +123,9 @@ export async function OrderDetail({
               <a href={`tel:${dialable(order.phone, order.country)}`} className="text-primary">
                 {order.phone}
               </a>
+            </Row>
+            <Row label="Ngày giao">
+              <span data-testid="delivery-date">Sáng {formatDate(order.delivery_date)} (rời kho HCM)</span>
             </Row>
             <Row label="Địa chỉ giao">
               {formatDestination(order)}
