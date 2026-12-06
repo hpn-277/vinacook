@@ -11,6 +11,9 @@ export function PublicShell({ children }: { children: ReactNode }) {
             VinaCook
           </Link>
           <Button asChild variant="ghost">
+            <Link href="/">Sản phẩm</Link>
+          </Button>
+          <Button asChild variant="ghost">
             <Link href="/checkout">Giỏ hàng</Link>
           </Button>
           <Button asChild variant="ghost">

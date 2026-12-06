@@ -3,12 +3,15 @@ import { getCookie } from "hono/cookie";
 import { z } from "zod";
 import { pgFailure } from "@noodle/core/action";
 import { db } from "@noodle/core/db";
+import { itemLabel } from "@noodle/core/domain/catalog";
 import { formatVnd } from "@noodle/core/domain/money";
+import { selfCancellable } from "@noodle/core/domain/status";
 import { formatDate } from "@noodle/core/domain/time";
 import { destination, invoice, phone } from "@noodle/core/form";
 import { orderItems, placeOrder, saleIdForRefCode } from "@noodle/core/orders";
 import { REF_COOKIE } from "@noodle/core/ref";
 import { REORDER_FIELDS, toReorderSource } from "@noodle/core/reorder";
+import { selfCancel } from "../lib/self-cancel";
 import { can, valid } from "../http";
 
 const contact = {
@@ -50,6 +53,40 @@ export const shop = new Hono()
     if (error) throw pgFailure(error);
     c.header("Cache-Control", "no-store");
     return c.json(data ? toReorderSource(data) : null);
+  })
+  /**
+   * Public. The cart's "Đơn vừa đặt": orders this browser placed, each proven by phone + code like the /orders lookup.
+   * Unknown or mismatched pairs are left out, so the browser can forget them.
+   */
+  .post("/recent-orders", valid("json", z.object({ orders: z.array(z.object({ code: z.string().max(20), phone })).max(20) })), async (c) => {
+    const wanted = c.req.valid("json").orders;
+    if (wanted.length === 0) return c.json([]);
+    const { data, error } = await db()
+      .from("orders")
+      .select("code, phone, status, total, delivery_date, order_items(pack_name, pack_qty, qty_kg, products(name))")
+      .in("code", wanted.map((o) => o.code))
+      .order("created_at", { ascending: false });
+    if (error) throw pgFailure(error);
+    c.header("Cache-Control", "no-store");
+    return c.json(
+      data
+        .filter((o) => wanted.some((w) => w.code === o.code && w.phone === o.phone))
+        .map((o) => ({
+          code: o.code,
+          phone: o.phone,
+          status: o.status,
+          total: o.total,
+          delivery_date: o.delivery_date,
+          lines: o.order_items.map(itemLabel),
+          cancellable: selfCancellable(o.status),
+        })),
+    );
+  })
+  /** Public. "HUỶ ĐƠN" from the cart, only before the order is sent to the factory. */
+  .post("/orders/:code/cancel", valid("param", z.object({ code: z.string().max(20) })), valid("json", z.object({ phone })), async (c) => {
+    const { code } = c.req.valid("param");
+    await selfCancel(code, { phone: c.req.valid("json").phone }, { cancelled_by: "customer" });
+    return c.json({ message: `Đã huỷ đơn ${code}` });
   })
   .post("/staff-orders", can("orders.enter"), valid("json", z.object({ name: z.string().trim().min(1, "Nhập tên khách"), ...contact })), async (c) => {
     const me = c.get("staff");

@@ -56,6 +56,9 @@ export const mutations = {
   requestReset: (fd: FormData) => api.auth["forgot-password"].$post({ json: { email: text(fd, "email") } }),
   setPassword: (fd: FormData) => api.auth["set-password"].$post({ json: { password: text(fd, "password"), confirm: text(fd, "confirm") } }),
 
+  /** The cart's HUỶ ĐƠN: `code` and the `phone` the order was placed with. */
+  customerCancelOrder: (fd: FormData) => api.shop.orders[":code"].cancel.$post({ param: { code: text(fd, "code") }, json: { phone: text(fd, "phone") } }),
+  saleCancelOrder: (fd: FormData) => api.sale.orders[":code"].cancel.$post({ param: { code: text(fd, "code") } }),
   placeCustomerOrder: (fd: FormData) => api.shop.orders.$post({ json: { ...contact(fd), items: JSON.parse(text(fd, "items") || "[]") } }),
   /** Quantities come as `qty_<packId>` inputs; blanks and zeros are not ordered. */
   placeStaffOrder: (fd: FormData) =>
@@ -128,14 +131,14 @@ export const mutations = {
 
 export type Mutation = keyof typeof mutations;
 
-export type MutationResult = { ok: true; message?: string; redirect?: string } | { ok: false; error: string; fields?: Record<string, string> } | null;
+export type MutationResult = { ok: true; message?: string; redirect?: string; code?: string } | { ok: false; error: string; fields?: Record<string, string> } | null;
 
 export async function submit(mutation: Mutation, fd: FormData): Promise<NonNullable<MutationResult>> {
   try {
     const res = await mutations[mutation](fd);
-    const body = (await res.json().catch(() => ({}))) as { message?: string; redirect?: string; error?: string; fields?: Record<string, string> };
+    const body = (await res.json().catch(() => ({}))) as { message?: string; redirect?: string; code?: string; error?: string; fields?: Record<string, string> };
     if (!res.ok) return { ok: false, error: body.error ?? "Có lỗi xảy ra, vui lòng thử lại", fields: body.fields };
-    return { ok: true, message: body.message, redirect: body.redirect };
+    return { ok: true, message: body.message, redirect: body.redirect, code: body.code };
   } catch {
     return { ok: false, error: "Không kết nối được máy chủ, vui lòng thử lại" };
   }

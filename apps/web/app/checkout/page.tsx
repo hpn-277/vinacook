@@ -9,7 +9,7 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/checkou
   const reorder = typeof sp.from === "string" ? { code: sp.from, skipped: typeof sp.skipped === "string" ? sp.skipped.split("; ") : [] } : null;
   return (
     <PublicShell>
-      <PageTitle>Đặt hàng</PageTitle>
+      <PageTitle>Giỏ hàng</PageTitle>
       <CheckoutForm catalog={catalog} reorder={reorder} delivery={delivery} />
     </PublicShell>
   );

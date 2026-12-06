@@ -30,7 +30,9 @@ export const orders = new Hono()
     if (!orderMoves(me.role, order.status).includes(to)) throw new DomainError("Thao tác không hợp lệ cho đơn này");
     // Back to Đã nhận hàng drops the driver or the outside carrier, so the order can be dispatched afresh.
     const redispatch = { driver_id: null, departed_at: null, ship_carrier: null };
-    await transition("orders", orderId, to, to === "ready" ? { patch: redispatch } : {});
+    // order_creator's "manager" stands for office staff, as on staff-entered orders.
+    const cancelled = { cancelled_by: "manager", cancelled_by_staff_id: me.id } as const;
+    await transition("orders", orderId, to, to === "ready" ? { patch: redispatch } : to === "cancelled" ? { patch: cancelled } : {});
     if (order.status === "assigned") await logUnassign(me.id, [order.code], order.driver_id);
     return c.json({});
   })

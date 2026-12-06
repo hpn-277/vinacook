@@ -25,6 +25,7 @@ function localStore<T>(key: string, schema: z.ZodType<T>, fallback: T) {
     }
   };
   return {
+    get: (): T => parse(read()),
     set(value: T) {
       try {
         localStorage.setItem(key, JSON.stringify(value));
@@ -73,6 +74,17 @@ const contactSchema = z.object({
     .transform((i) => i ?? null),
 });
 export type Contact = z.infer<typeof contactSchema>;
+
+const placedSchema = z.array(z.object({ code: z.string(), phone: z.string() }));
+export type PlacedRef = z.infer<typeof placedSchema>[number];
+
+/** Orders placed from this browser, newest first: the cart's "Đơn vừa đặt", proven to the API by phone + code. */
+const placedStore = localStore<PlacedRef[]>("placed-orders", placedSchema, []);
+export const usePlacedOrders = placedStore.use;
+export const setPlacedOrders = placedStore.set;
+export function rememberPlaced(ref: PlacedRef) {
+  setPlacedOrders([ref, ...placedStore.get().filter((r) => r.code !== ref.code)].slice(0, 20));
+}
 
 /** The customer of the last order placed or re-ordered from this browser. */
 const contactStore = localStore<Contact | null>("customer", contactSchema.nullable(), null);
