@@ -3,9 +3,10 @@ import { db } from "../db";
 import { driverOutput, periodDates, saleKpis, type ReportPeriod } from "../domain/kpi";
 import type { IsoDate } from "../domain/time";
 import { orderKg } from "../driver-stats";
+import { dayRange } from "../period";
 
-// Vietnam has no DST, so a fixed offset is exact.
-const at = (date: IsoDate) => `${date}T00:00:00+07:00`;
+/** Start of a local day as a timestamptz bound. */
+const at = (date: IsoDate) => dayRange(date).from;
 
 /** Each active driver's delivered orders (by delivery time) and failed deliveries (by departure time) in the period. */
 export async function driverOutputReport(period: ReportPeriod) {
