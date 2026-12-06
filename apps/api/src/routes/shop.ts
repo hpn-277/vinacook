@@ -27,7 +27,7 @@ export const shop = new Hono()
       createdByStaffId: null,
       claimSaleId: await saleIdForRefCode(getCookie(c, REF_COOKIE)),
     });
-    return c.json({ message: `Đã đặt đơn ${order.code} · Tổng ${formatVnd(order.total)}. Ngày sản xuất: ${order.production_date}.` });
+    return c.json({ message: `Đơn ${order.code} · Tổng ${formatVnd(order.total)}` });
   })
   /** Public. The newest order for a phone the browser remembered; same exposure as the /orders lookup. */
   .get("/last-order", valid("query", z.object({ phone: z.string().default("") })), async (c) => {

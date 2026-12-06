@@ -49,7 +49,12 @@ export function CheckoutForm({ catalog, reorder }: { catalog: CatalogProduct[]; 
     return (
       <div className="space-y-4">
         <Alert role="status" className="border-green-200 bg-green-50 p-4 text-green-800">
-          <AlertTitle className="font-semibold">{state.message}</AlertTitle>
+          <AlertTitle className="font-semibold">Cảm ơn quý khách sử dụng sản phẩm!</AlertTitle>
+          <AlertDescription>
+            {state.message}
+            <br />
+            Đơn hàng chưa bao gồm phí vận chuyển!
+          </AlertDescription>
           <AlertDescription className="flex flex-wrap gap-x-4">
             <Link href={`/orders?phone=${contact?.phone ?? ""}`}>Tra cứu đơn hàng</Link>
             <Link href="/">Tiếp tục mua</Link>
