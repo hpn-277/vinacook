@@ -3,8 +3,6 @@
 -- or the sale credited with the order books it; admin, manager and accountant read the daily/monthly cost.
 -- orders.ship_carrier stays as "out with this carrier right now" (orders_check1 and the order lists read it).
 
-alter type staff_role add value if not exists 'accountant';
-
 create type ship_carrier as enum ('xanh_sm', 'ahamove', 'grab', 'lalamove', 'other');
 create type ship_status as enum ('booked', 'delivered', 'failed');
 create type ship_fail_reason as enum ('customer_refused', 'address_not_found', 'other');
