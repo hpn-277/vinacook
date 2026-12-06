@@ -5,7 +5,6 @@ import type { IsoDate } from "../domain/time";
 import { orderKg } from "../driver-stats";
 import { dayRange } from "../period";
 
-/** Start of a local day as a timestamptz bound. */
 const at = (date: IsoDate) => dayRange(date).from;
 
 /** Each active driver's delivered orders (by delivery time) and failed deliveries (by departure time) in the period. */

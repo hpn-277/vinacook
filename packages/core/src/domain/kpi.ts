@@ -64,7 +64,7 @@ export type SaleKpi = {
   commission: number;
 };
 
-export const commissionOf = (revenue: number, pct: number) => Math.round((revenue * pct) / 100);
+const commissionOf = (revenue: number, pct: number) => Math.round((revenue * pct) / 100);
 
 /** One row per sale, in the order given. */
 export function saleKpis(
