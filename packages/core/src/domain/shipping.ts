@@ -64,7 +64,7 @@ export const bookingFields = z
       .string({ message: "Nhập phí ship" })
       .trim()
       .min(1, "Nhập phí ship")
-      .pipe(z.coerce.number({ message: "Phí ship không hợp lệ" }).int("Phí ship không hợp lệ").min(0, "Phí ship không hợp lệ").max(100_000_000, "Phí ship không hợp lệ")),
+      .pipe(z.coerce.number<string>({ message: "Phí ship không hợp lệ" }).int("Phí ship không hợp lệ").min(0, "Phí ship không hợp lệ").max(100_000_000, "Phí ship không hợp lệ")),
     shipper_name: optText(100, "Tên shipper tối đa 100 ký tự"),
     shipper_phone: optText(20, "SĐT shipper không hợp lệ").refine((s) => s === null || /^\+?[\d\s.]{8,20}$/.test(s), "SĐT shipper không hợp lệ"),
     note: optText(500, "Ghi chú tối đa 500 ký tự"),

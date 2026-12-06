@@ -8,8 +8,10 @@ import type { StaffRole } from "./staff";
 export const PERMISSIONS = {
   /** Every order, any day, and its detail page. */
   "orders.view": ["admin", "manager", "accountant"],
-  /** Close, receive and reopen a day; assign or unassign drivers; ship ngoài. */
+  /** Close, receive and reopen a day; assign or unassign drivers. */
   "orders.dispatch": ["admin", "manager"],
+  /** Ship ngoài: book an outside carrier and record the outcome; a sale only for their own orders (the SQL functions check it). */
+  "orders.ship": ["admin", "manager", "sale"],
   /** Duyệt / Không hợp lệ; a sale only for their own customers (checked in the route). */
   "orders.review": ["admin", "manager", "sale"],
   /** Cancel, restore, correct contact or shipping details. */

@@ -81,13 +81,13 @@ create or replace function book_external_shipment(
   p_order_id bigint,
   p_staff_id bigint,
   p_carrier ship_carrier,
-  p_carrier_other text,
   p_carrier_label text,
   p_fee integer,
-  p_shipper_name text,
-  p_shipper_phone text,
-  p_note text,
-  p_photo_path text
+  p_photo_path text,
+  p_carrier_other text default null,
+  p_shipper_name text default null,
+  p_shipper_phone text default null,
+  p_note text default null
 ) returns bigint language plpgsql as $$
 declare
   v_id bigint;
@@ -110,10 +110,10 @@ create or replace function finish_external_shipment(
   p_order_id bigint,
   p_staff_id bigint,
   p_outcome ship_status,
-  p_photo_path text,
-  p_fail_reason ship_fail_reason,
-  p_fail_note text,
-  p_fail_text text
+  p_photo_path text default null,
+  p_fail_reason ship_fail_reason default null,
+  p_fail_note text default null,
+  p_fail_text text default null
 ) returns void language plpgsql as $$
 begin
   perform check_ship_access(p_order_id, p_staff_id);
@@ -140,5 +140,5 @@ begin
 end $$;
 
 revoke execute on function check_ship_access(bigint, bigint) from public, anon, authenticated;
-revoke execute on function book_external_shipment(bigint, bigint, ship_carrier, text, text, integer, text, text, text, text) from public, anon, authenticated;
+revoke execute on function book_external_shipment(bigint, bigint, ship_carrier, text, integer, text, text, text, text, text) from public, anon, authenticated;
 revoke execute on function finish_external_shipment(bigint, bigint, ship_status, text, ship_fail_reason, text, text) from public, anon, authenticated;
