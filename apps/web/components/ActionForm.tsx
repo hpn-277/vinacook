@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useActionState, useRef, useState, type ReactNode } from "react";
+import { startTransition, useActionState, useRef, useState, type ReactNode } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -28,6 +28,7 @@ export function ActionForm({ action, children, className, confirm, id, onSuccess
   const [state, formAction, pending] = useActionState(async (_prev: MutationResult, fd: FormData): Promise<MutationResult> => {
     const result = await submit(action, fd);
     if (result.ok) {
+      form.current?.reset();
       if (result.redirect) router.push(result.redirect);
       else router.refresh();
       onSuccess?.();
@@ -41,14 +42,17 @@ export function ActionForm({ action, children, className, confirm, id, onSuccess
     <form
       ref={form}
       id={id}
-      action={formAction}
       className={className}
+      // Not `action=`: React resets the form after an action, wiping inputs when the API refuses. Reset only on success.
       onSubmit={(e) => {
+        e.preventDefault();
         if (confirm && !confirmed.current) {
-          e.preventDefault();
           setAsking(true);
+          return;
         }
         confirmed.current = false;
+        const fd = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
+        startTransition(() => formAction(fd));
       }}
     >
       <fieldset disabled={pending} className="contents">
