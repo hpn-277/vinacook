@@ -1,20 +1,19 @@
 import type { ReactNode } from "react";
 import { StaffShell } from "@/components/StaffShell";
 import { currentStaff } from "@/lib/auth";
+import { can, type Capability } from "@noodle/core/permissions";
 
-const MANAGER_LINKS = [
-  { href: "/admin/orders", label: "Đơn hàng" },
-  { href: "/admin", label: "Tổng quan" },
-  { href: "/admin/staff", label: "Nhân viên" },
+const LINKS: { href: string; label: string; capability: Capability }[] = [
+  { href: "/admin/orders", label: "Đơn hàng", capability: "orders.view" },
+  { href: "/admin", label: "Tổng quan", capability: "reports.view" },
+  { href: "/admin/drivers", label: "Sản lượng tài xế", capability: "reports.view" },
+  { href: "/admin/sales", label: "KPI NVKD", capability: "reports.view" },
+  { href: "/admin/staff", label: "Nhân viên", capability: "staff.view" },
+  { href: "/admin/products", label: "Sản phẩm", capability: "catalog.manage" },
 ];
 
-const ADMIN_LINKS = [
-  ...MANAGER_LINKS,
-  { href: "/admin/products", label: "Sản phẩm" },
-];
-
-/** Shell for /admin. The manager sees only the read-only pages. */
+/** Shell for /admin: each role sees the pages its capabilities open. */
 export async function AdminShell({ children }: { children: ReactNode }) {
   const staff = await currentStaff();
-  return <StaffShell links={staff?.role === "admin" ? ADMIN_LINKS : MANAGER_LINKS}>{children}</StaffShell>;
+  return <StaffShell links={staff ? LINKS.filter((l) => can(staff.role, l.capability)) : []}>{children}</StaffShell>;
 }

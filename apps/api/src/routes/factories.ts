@@ -3,7 +3,7 @@ import { z } from "zod";
 import { check } from "@noodle/core/action";
 import { db } from "@noodle/core/db";
 import { id } from "@noodle/core/form";
-import { role, valid } from "../http";
+import { can, valid } from "../http";
 
 const optionalText = z.preprocess((v) => (typeof v === "string" && v.trim() !== "" ? v.trim() : null), z.string().max(200).nullable());
 const factorySchema = z.object({
@@ -14,7 +14,7 @@ const factorySchema = z.object({
 });
 
 export const factories = new Hono()
-  .use(role("admin"))
+  .use(can("catalog.manage"))
   .post("/", valid("json", factorySchema), async (c) => {
     check(await db().from("factories").insert(c.req.valid("json")));
     return c.json({ message: "Đã thêm xưởng" });

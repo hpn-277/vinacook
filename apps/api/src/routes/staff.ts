@@ -4,7 +4,7 @@ import { check, DomainError, unwrap } from "@noodle/core/action";
 import { Constants } from "@noodle/core/database.types";
 import { db } from "@noodle/core/db";
 import { id, phone } from "@noodle/core/form";
-import { role, valid } from "../http";
+import { can, valid } from "../http";
 
 const roleFields = {
   role: z.enum(Constants.public.Enums.staff_role),
@@ -31,7 +31,7 @@ async function refCodeFor(role: string, current: string | null): Promise<string 
 }
 
 export const staff = new Hono()
-  .use(role("admin"))
+  .use(can("staff.manage"))
   /** The new staff member gets an email with a link to choose their own password (supabase/templates/invite.html). */
   .post("/", valid("json", newStaffSchema), async (c) => {
     const { email, ...fields } = c.req.valid("json");

@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/table";
 import { lineLabel } from "@noodle/core/domain/catalog";
 import { CONTACT_EDITABLE, orderMoves } from "@noodle/core/domain/status";
+import { can } from "@noodle/core/permissions";
 import { formatKg, formatVnd } from "@noodle/core/domain/money";
 import { orderDetail, type OrderViewer } from "@noodle/core/queries/order-detail";
 
@@ -48,8 +49,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /**
- * Full order page. The admin gets actions, payment and the factory jobs; the manager sees the same but may only mark payment
- * and take an order back from its driver.
+ * Full order page. Office staff see payment and the factory jobs; which controls show follows the viewer's capabilities
+ * (packages/core/src/permissions.ts): the accountant reads everything and may only mark payment.
  * A sale sees only orders credited to them, read-only.
  */
 export async function OrderDetail({
@@ -59,8 +60,9 @@ export async function OrderDetail({
   code: string;
   viewer: OrderViewer;
 }) {
-  const admin = viewer.role === "admin";
   const office = viewer.role !== "sale";
+  const edit = can(viewer.role, "orders.edit");
+  const dispatch = can(viewer.role, "orders.dispatch");
   const base = office ? "/admin/orders" : "/sale/orders";
   const detail = await orderDetail(code, viewer);
   if (!detail) notFound();
@@ -68,7 +70,7 @@ export async function OrderDetail({
   const moves = office ? orderMoves(viewer.role, order.status) : [];
   const owner = order.customer?.owner;
   const canReview =
-    order.status === "pending_review" && (office || (viewer.role === "sale" && order.sale_id === viewer.saleId));
+    order.status === "pending_review" && can(viewer.role, "orders.review") && (viewer.role !== "sale" || order.sale_id === viewer.saleId);
 
   return (
     <>
@@ -105,7 +107,7 @@ export async function OrderDetail({
             <OrderActions order={order} moves={moves} />
           </div>
         )}
-        {office && (order.status === "ready" || (order.status === "out_for_delivery" && order.ship_carrier)) && (
+        {dispatch && (order.status === "ready" || (order.status === "out_for_delivery" && order.ship_carrier)) && (
           <div className="w-full">
             <ExternalShip order={order} />
           </div>
@@ -123,7 +125,7 @@ export async function OrderDetail({
             </Row>
             <Row label="Địa chỉ giao">
               {formatDestination(order)}
-              {admin && CONTACT_EDITABLE(order.status) && (
+              {edit && CONTACT_EDITABLE(order.status) && (
                 <div className="mt-1">
                   <EditContact order={order} />
                 </div>
@@ -225,7 +227,7 @@ export async function OrderDetail({
 
       <div className="mt-4 grid gap-4">
         {office && <PaymentPanel order={order} />}
-        {office && <ShippingInfo order={order} editable={admin} />}
+        {office && <ShippingInfo order={order} editable={edit} />}
         <Section title="Hàng hóa & giá">
           <Table>
             <TableHeader>

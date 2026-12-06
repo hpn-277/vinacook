@@ -5,6 +5,7 @@ create temp table seed_staff (email text, role staff_role, name text, phone text
 insert into seed_staff values
   ('admin@local', 'admin', 'Quản trị', '0900000009', null, null, null),
   ('manager@local', 'manager', 'Quản lý', '0900000000', null, null, null),
+  ('accountant@local', 'accountant', 'Kế toán', '0900000008', null, null, null),
   ('sale1@local', 'sale', 'NVKD 01', '0900000001', 'NVKD01', 5, null),
   ('sale2@local', 'sale', 'NVKD 02', '0900000002', 'NVKD02', 7, null),
   ('factory1@local', 'factory', 'Xưởng Chu Hải', '0281000001', null, null, 'Chu Hải'),

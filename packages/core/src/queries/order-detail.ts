@@ -5,7 +5,7 @@ import { invoiceFromColumns } from "../domain/invoice";
 import type { OrderStatus } from "../domain/status";
 import { deliveryPhotoUrl } from "../files";
 
-export type OrderViewer = { role: "admin" | "manager" } | { role: "sale"; saleId: number };
+export type OrderViewer = { role: "admin" | "manager" | "accountant" } | { role: "sale"; saleId: number };
 
 export type OrderDetailOrder = {
   id: number;

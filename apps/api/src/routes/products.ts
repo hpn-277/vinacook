@@ -4,7 +4,7 @@ import { check, DomainError, unwrap } from "@noodle/core/action";
 import { db } from "@noodle/core/db";
 import { defaultPackImage, packSize, STANDARD_PACKS } from "@noodle/core/domain/catalog";
 import { parseForm } from "@noodle/core/form";
-import { role, valid, type ApiEnv, type Bucket } from "../http";
+import { can, valid, type ApiEnv, type Bucket } from "../http";
 import { uploadProductImage } from "../lib/product-images";
 
 const checkbox = z.preprocess((v) => v === "on", z.boolean());
@@ -44,7 +44,7 @@ async function productRow(bucket: Bucket, fd: FormData) {
  * `std_<i>`/`std_price_<i>` or `active_<packId>`/`price_<packId>`/`image_<packId>` per pack); the rest take JSON.
  */
 export const products = new Hono<ApiEnv>()
-  .use(role("admin"))
+  .use(can("catalog.manage"))
   .post("/", async (c) => {
     const fd = await c.req.formData();
     const row = await productRow(c.env.FILES, fd);

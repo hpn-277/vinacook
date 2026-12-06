@@ -3,7 +3,7 @@ import { z } from "zod";
 import { DomainError, unwrap } from "@noodle/core/action";
 import { db } from "@noodle/core/db";
 import { id } from "@noodle/core/form";
-import { role, valid, type ApiEnv } from "../http";
+import { can, valid, type ApiEnv } from "../http";
 import { removeDeliveryPhoto, uploadDeliveryPhoto } from "../lib/delivery-photos";
 import { transition } from "../lib/transition";
 
@@ -33,7 +33,7 @@ async function withPhoto(bucket: ApiEnv["Bindings"]["FILES"], orderId: number, f
  * Booking needs the carrier's booking screenshot, delivering needs the delivery photo; both stay on the order as proof.
  */
 export const ship = new Hono<ApiEnv>()
-  .use(role("admin", "manager"))
+  .use(can("orders.dispatch"))
   .post(
     "/:id/book",
     orderParam,

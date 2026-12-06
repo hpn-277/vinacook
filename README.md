@@ -12,7 +12,7 @@ Stack: a pnpm monorepo on Cloudflare Workers, Supabase (Postgres and Auth), and 
 | `packages/core` | Shared domain logic, Supabase client and types, zod field schemas. |
 | `supabase/` | Migrations, seed, email templates. |
 
-All data access runs on the server with the Supabase secret key, after a role check: `requireRole` (`apps/web/lib/auth.ts`) for pages, `role(...)` (`apps/api/src/http.ts`) for the API.
+All data access runs on the server with the Supabase secret key, after a role check. The office area (/admin and its API) checks capabilities from one table, `packages/core/src/permissions.ts`: `requireCan` (`apps/web/lib/auth.ts`) for pages, `can(...)` (`apps/api/src/http.ts`) for the API, and pages hide the controls a role lacks. The single-role areas (/sale, /driver, /factory) use `requireRole` and `role(...)`. Only the admin cancels or deletes.
 
 The web worker forwards `/api/*` and `/files/*` to the API worker over the `API` service binding, so the API is same-origin with the pages and the Supabase session cookies just work. Mobile calls the same URLs with `Authorization: Bearer <supabase access token>`.
 
@@ -95,6 +95,7 @@ Every staff password is `password123`.
 |---|---|---|
 | admin@local | Admin (Quản trị), everything: orders, production, payment, staff, catalog | /admin/orders |
 | manager@local | Manager (Quản lý): day orders, month overview, staff, read-only except marking orders paid | /admin/orders |
+| accountant@local | Accountant (Kế toán): every order read-only, marks orders paid, driver output (/admin/drivers), sale KPIs (/admin/sales) | /admin/orders |
 | sale1@local | Sale, ref `NVKD01`, 5% | /sale |
 | sale2@local | Sale, ref `NVKD02`, 7% | /sale |
 | factory1@local | Factory, Chu Hải | /factory |

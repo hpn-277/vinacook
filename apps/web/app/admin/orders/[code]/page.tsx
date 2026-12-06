@@ -1,7 +1,7 @@
 import { OrderDetail } from "@/components/OrderDetail";
-import { requireRole } from "@/lib/auth";
+import { requireCan } from "@/lib/auth";
 
 export default async function AdminOrderDetailPage({ params }: PageProps<"/admin/orders/[code]">) {
-  const me = await requireRole("admin", "manager");
+  const me = await requireCan("orders.view");
   return <OrderDetail code={(await params).code} viewer={{ role: me.role }} />;
 }

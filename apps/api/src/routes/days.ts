@@ -5,7 +5,7 @@ import { db } from "@noodle/core/db";
 import { id } from "@noodle/core/form";
 import { ORDER_STATUS_LABEL } from "@noodle/core/domain/status";
 import { transition } from "../lib/transition";
-import { role, valid } from "../http";
+import { can, valid } from "../http";
 import { logUnassign } from "./orders";
 
 const dateParam = valid("param", z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Ngày không hợp lệ") }));
@@ -13,7 +13,7 @@ const dateParam = valid("param", z.object({ date: z.string().regex(/^\d{4}-\d{2}
 /** A production day's lifecycle, run by the admin or the manager. */
 export const days = new Hono()
   /** Each product's kg goes to the factory it belongs to (trang Sản phẩm). Refused while an order is still unreviewed. */
-  .use(role("admin", "manager"))
+  .use(can("orders.dispatch"))
   .post("/:date/close", dateParam, async (c) => {
     check(await db().rpc("close_production_day", { p_date: c.req.valid("param").date }));
     return c.json({ message: "Đã gửi đơn cho các xưởng" });

@@ -373,7 +373,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "day_status": "open"|"closed","job_status": "sent"|"producing"|"shipping"|"received","order_creator": "customer"|"sale"|"manager","order_status": "pending_review"|"placed"|"in_production"|"ready"|"assigned"|"out_for_delivery"|"delivered"|"failed"|"cancelled","payment_action": "paid"|"unpaid","payment_status": "unpaid"|"paid","product_status": "pending"|"approved"|"rejected","staff_role": "admin"|"manager"|"sale"|"factory"|"driver"
+            "day_status": "open"|"closed","job_status": "sent"|"producing"|"shipping"|"received","order_creator": "customer"|"sale"|"manager","order_status": "pending_review"|"placed"|"in_production"|"ready"|"assigned"|"out_for_delivery"|"delivered"|"failed"|"cancelled","payment_action": "paid"|"unpaid","payment_status": "unpaid"|"paid","product_status": "pending"|"approved"|"rejected","staff_role": "admin"|"manager"|"sale"|"factory"|"driver"|"accountant"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -493,7 +493,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "day_status": ["open", "closed"],"job_status": ["sent", "producing", "shipping", "received"],"order_creator": ["customer", "sale", "manager"],"order_status": ["pending_review", "placed", "in_production", "ready", "assigned", "out_for_delivery", "delivered", "failed", "cancelled"],"payment_action": ["paid", "unpaid"],"payment_status": ["unpaid", "paid"],"product_status": ["pending", "approved", "rejected"],"staff_role": ["admin", "manager", "sale", "factory", "driver"]
+            "day_status": ["open", "closed"],"job_status": ["sent", "producing", "shipping", "received"],"order_creator": ["customer", "sale", "manager"],"order_status": ["pending_review", "placed", "in_production", "ready", "assigned", "out_for_delivery", "delivered", "failed", "cancelled"],"payment_action": ["paid", "unpaid"],"payment_status": ["unpaid", "paid"],"product_status": ["pending", "approved", "rejected"],"staff_role": ["admin", "manager", "sale", "factory", "driver", "accountant"]
           }
         }
 } as const

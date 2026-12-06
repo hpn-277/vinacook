@@ -8,7 +8,7 @@ import { JobBadge } from "@/components/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { requireRole } from "@/lib/auth";
+import { requireCan } from "@/lib/auth";
 import { db } from "@noodle/core/db";
 import { formatKg } from "@noodle/core/domain/money";
 import { parseIsoDate } from "@noodle/core/domain/time";
@@ -18,7 +18,7 @@ import { today } from "@noodle/core/period";
 const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 
 export default async function FactoryMonthPage({ params, searchParams }: PageProps<"/admin/factories/[factoryId]">) {
-  await requireRole("admin");
+  await requireCan("catalog.manage");
   const factoryId = Number((await params).factoryId);
   const raw = (await searchParams).month;
   const month = (typeof raw === "string" && parseIsoDate(`${raw}-01`)?.slice(0, 7)) || today().slice(0, 7);

@@ -7,7 +7,7 @@ import { PageTitle } from "@/components/page-title";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { requireRole } from "@/lib/auth";
+import { requireCan } from "@/lib/auth";
 import { db } from "@noodle/core/db";
 import { formatKg, formatVnd } from "@noodle/core/domain/money";
 import { localDate, parseIsoDate } from "@noodle/core/domain/time";
@@ -19,7 +19,7 @@ const hm = new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour
 const time = (iso: string | null) => (iso ? hm.format(new Date(iso)) : "—");
 
 export default async function DriverMonthPage({ params, searchParams }: PageProps<"/admin/drivers/[driverId]">) {
-  await requireRole("admin");
+  await requireCan("reports.view");
   const driverId = Number((await params).driverId);
   const raw = (await searchParams).month;
   const month = (typeof raw === "string" && parseIsoDate(`${raw}-01`)?.slice(0, 7)) || today().slice(0, 7);
@@ -46,8 +46,8 @@ export default async function DriverMonthPage({ params, searchParams }: PageProp
 
   return (
     <>
-      <Link href="/admin/staff?role=driver" className="mb-3 inline-block text-sm text-muted-foreground hover:text-foreground">
-        ‹ Nhân viên · Tài xế
+      <Link href={`/admin/drivers?month=${month}`} className="mb-3 inline-block text-sm text-muted-foreground hover:text-foreground">
+        ‹ Sản lượng tài xế
       </Link>
       <PageTitle>
         {driver.name} <span className="text-base font-normal text-muted-foreground">{driver.phone}</span>
