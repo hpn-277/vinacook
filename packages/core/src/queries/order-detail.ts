@@ -100,7 +100,7 @@ const dateTime = new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh"
 const dateOnly = new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", dateStyle: "short" });
 const when = (iso: string | null | undefined) => (iso ? dateTime.format(new Date(iso)) : null);
 
-const CREATED_BY = { customer: "Khách tự đặt", sale: "NVKD tạo", manager: "Quản lý tạo" } as const;
+export const CREATED_BY = { customer: "Khách tự đặt", sale: "NVKD tạo", manager: "Quản lý tạo" } as const;
 
 export type TimelineStep = { label: string; at: string | null; note: string; done?: boolean };
 
