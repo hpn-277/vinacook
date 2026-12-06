@@ -11,6 +11,7 @@ export type RunInvoice = {
   kind: PurchaseInvoiceKind;
   url: string;
   isPdf: boolean;
+  supplierName: string | null;
   amount: number | null;
   invoiceDate: string;
   note: string | null;
@@ -67,7 +68,7 @@ export async function productionRuns(filter: RunFilter): Promise<ProductionRun[]
     db().from("factory_deliveries").select("date, factory_id, photo_path, created_at, staff(name)").in("date", dates).in("factory_id", factoryIds).then(unwrap),
     db()
       .from("purchase_invoices")
-      .select("id, kind, file_path, content_type, amount, invoice_date, note, created_at, production_date, factory_id, staff(name)")
+      .select("id, kind, file_path, content_type, supplier_name, amount, invoice_date, note, created_at, production_date, factory_id, staff(name)")
       .in("production_date", dates)
       .in("factory_id", factoryIds)
       .order("id")
@@ -91,6 +92,7 @@ export async function productionRuns(filter: RunFilter): Promise<ProductionRun[]
           kind: i.kind,
           url: invoiceFileUrl(i.file_path),
           isPdf: i.content_type === "application/pdf",
+          supplierName: i.supplier_name,
           amount: i.amount,
           invoiceDate: i.invoice_date,
           note: i.note,
