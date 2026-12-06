@@ -169,7 +169,7 @@ export async function OrderDetail({
                 )}
               </Row>
             )}
-            {shipments.map((s) => (
+            {shipments.map((s, i) => (
               <Row key={s.id} label="Ship ngoài">
                 <div data-testid="shipment">
                   <span className="font-medium">{s.name}</span> · {formatVnd(s.fee)} · {SHIP_STATUS_LABEL[s.status]}
@@ -190,7 +190,7 @@ export async function OrderDetail({
                   Đặt lúc {s.at}
                   {s.booker && ` bởi ${s.booker.name}`}
                 </div>
-                {s.fail_reason && (
+                {s.fail_reason && !(order.status === "failed" && i === 0) && (
                   <div className="text-destructive">
                     {SHIP_FAIL_REASON_LABEL[s.fail_reason]}
                     {s.fail_note && `: ${s.fail_note}`}
