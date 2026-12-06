@@ -32,6 +32,7 @@ export function RunEvidence({ run, canUpload, canDelete, today }: { run: Product
           </a>
           <span className="text-muted-foreground">
             · {i.invoiceDate}
+            {i.supplierName && ` · ${i.supplierName}`}
             {i.amount != null && ` · ${formatVnd(i.amount)}`} · {i.uploadedBy}
             {i.note && ` · ${i.note}`}
           </span>
@@ -49,7 +50,7 @@ export function RunEvidence({ run, canUpload, canDelete, today }: { run: Product
         <p className="text-amber-700">Chưa có hoá đơn đầu vào. Lô chỉ hoàn tất khi có hoá đơn hoặc bảng kê 02.</p>
       )}
       {run.status === "received" && run.invoices.length > 0 && <p className="text-muted-foreground">Đã có hoá đơn.</p>}
-      {canUpload && invoiceOpen(run.status) && <InvoiceUploadDialog factoryId={run.factory.id} date={run.date} today={today} />}
+      {canUpload && invoiceOpen(run.status) && <InvoiceUploadDialog run={{ factoryId: run.factory.id, date: run.date }} today={today} />}
     </div>
   );
 }

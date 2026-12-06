@@ -31,3 +31,38 @@ export function invoiceAccess(staff: Viewer, factoryId: number | null): boolean 
 }
 
 export const canDeleteInvoice = (staff: Viewer) => can(staff.role, "invoices.delete");
+
+/** null: every factory; "none": invoices not tied to a factory. */
+export type InvoiceFactoryFilter = number | "none" | null;
+export type InvoiceFilter = { month: string; kind: PurchaseInvoiceKind | null; factory: InvoiceFactoryFilter };
+
+const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
+
+/** The list's filters from the URL; anything unreadable falls back to this month, every kind, every factory. */
+export function parseInvoiceFilter(params: Record<string, string | string[] | undefined>, today: string): InvoiceFilter {
+  const month = one(params.month);
+  const kind = one(params.kind);
+  const factory = one(params.factory);
+  return {
+    month: month && /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? month : today.slice(0, 7),
+    kind: PURCHASE_INVOICE_KINDS.find((k) => k === kind) ?? null,
+    factory: factory === "none" ? "none" : factory && /^[1-9]\d*$/.test(factory) ? Number(factory) : null,
+  };
+}
+
+type LedgerRow = { kind: PurchaseInvoiceKind; factoryId: number | null; amount: number | null };
+
+/** The rows matching kind and factory, with their count and amount; `unpriced` counts rows without an amount, missing from the sum. */
+export function invoiceLedger<T extends LedgerRow>(rows: T[], filter: Pick<InvoiceFilter, "kind" | "factory">) {
+  const matched = rows.filter(
+    (r) =>
+      (filter.kind == null || r.kind === filter.kind) &&
+      (filter.factory == null || (filter.factory === "none" ? r.factoryId == null : r.factoryId === filter.factory)),
+  );
+  return {
+    rows: matched,
+    count: matched.length,
+    amount: matched.reduce((s, r) => s + (r.amount ?? 0), 0),
+    unpriced: matched.filter((r) => r.amount == null).length,
+  };
+}
