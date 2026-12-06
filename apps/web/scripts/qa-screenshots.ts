@@ -90,7 +90,7 @@ async function customerCheckout(page: Page, items: Record<string, number>, info:
   await page.getByLabel("Họ tên").fill(info.name);
   await page.getByLabel("Số điện thoại").fill(info.phone);
   await page.getByLabel("Địa chỉ").fill(info.address);
-  await page.getByLabel("Quận/Huyện").selectOption(info.district);
+  await page.getByLabel("Phường/Xã").selectOption(info.district);
   if (info.note) await page.getByLabel("Ghi chú").fill(info.note);
   if (slug) await shot(page, `${slug}-checkout-filled`);
   await page.getByRole("button", { name: "Xác nhận đặt hàng" }).click();
@@ -113,7 +113,7 @@ async function main() {
     const A = await customerCheckout(
       customer.page,
       { "Mì trứng - Bao": 1, "Mì trứng - Kg": 5, "Bún tươi - Thùng": 2 },
-      { name: "Chị Mai", phone: "0909111222", address: "100 Nguyễn Trãi", district: "Quận 5", note: "Giao buổi sáng, gọi trước khi đến" },
+      { name: "Chị Mai", phone: "0909111222", address: "100 Nguyễn Trãi", district: "Phường Chợ Lớn", note: "Giao buổi sáng, gọi trước khi đến" },
       "customer",
     );
 
@@ -129,7 +129,7 @@ async function main() {
     const C = await customerCheckout(
       walkIn.page,
       { "Mì trứng - Thùng": 1, "Mì trứng - Kg": 5 },
-      { name: "Anh Tùng", phone: "0909333444", address: "5 Hoàng Văn Thụ", district: "Tân Bình" },
+      { name: "Anh Tùng", phone: "0909333444", address: "5 Hoàng Văn Thụ", district: "Phường Tân Bình" },
       "walkin-retail",
     );
     const D = (await order(A)).production_date as IsoDate;

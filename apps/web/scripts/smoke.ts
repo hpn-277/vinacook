@@ -89,7 +89,7 @@ async function customerCheckout(page: Page, phone: string, name: string) {
   await page.getByLabel("Họ tên").fill(name);
   await page.getByLabel("Số điện thoại").fill(phone);
   await page.getByLabel("Địa chỉ").fill("1 Lê Lợi");
-  await page.getByLabel("Quận/Huyện").selectOption("Quận 1");
+  await page.getByLabel("Phường/Xã").selectOption("Phường Bến Thành");
   await page.getByRole("button", { name: "Xác nhận đặt hàng" }).click();
   const text = await page.getByRole("status").innerText();
   const code = /DH\d{6}/.exec(text)?.[0];
@@ -124,7 +124,7 @@ async function main() {
     await sale.goto(`${BASE}/sale/orders/new?phone=0909555666`);
     await sale.locator('[name="name"]').fill("Anh Tùng");
     await sale.locator('[name="address"]').fill("2 Hai Bà Trưng");
-    await sale.locator('[name="district"]').selectOption("Quận 3");
+    await sale.locator('[name="district"]').selectOption("Phường Bàn Cờ");
     await sale.getByLabel(`Số lượng ${PRODUCT} - Bao 30 kg`, { exact: true }).fill("1");
     await sale.getByRole("button", { name: /Tạo đơn/ }).click();
     const saleMsg = await sale.getByRole("status").innerText();

@@ -41,7 +41,7 @@ async function main() {
   for (const c of customers) {
     const { message } = await call<{ message: string }>(sale.access_token, "POST", "/shop/staff-orders", {
       ...c,
-      district: "Quận 1",
+      district: "Phường Bến Thành",
       note: "",
       items: [{ pack_id: pack, pack_qty: 2 }],
     });

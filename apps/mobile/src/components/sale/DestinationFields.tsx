@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { AU_STATES, COUNTRIES, COUNTRY_LABEL, HCMC, VN_PROVINCES, type Destination } from "@noodle/core/domain/destination";
-import { DISTRICTS } from "@noodle/core/domain/districts";
+import { AU_STATES, COUNTRIES, COUNTRY_LABEL, HCMC, VN_PROVINCES, hcmcArea, isHcmcWard, type Destination } from "@noodle/core/domain/destination";
+import { HCMC_AREAS } from "@noodle/core/domain/hcmc-wards";
 import { Button, Field, colors, styles } from "@/components/ui";
 
-/** The web DestinationFields: country, then a VN tỉnh/thành (HCMC picks a dispatch district) or an Australian address. */
+/** The web DestinationFields: country, then a VN tỉnh/thành (HCMC picks a phường/xã via its delivery area) or an Australian address. */
 export function DestinationFields({ value, onChange }: { value: Destination; onChange: (d: Destination) => void }) {
   const set = (patch: Partial<Destination>) => onChange({ ...value, ...patch });
   const vn = value.country === "VN";
@@ -28,9 +28,9 @@ export function DestinationFields({ value, onChange }: { value: Destination; onC
         <>
           <Picker label="Tỉnh/Thành" testID="order-region" value={value.region} options={VN_PROVINCES} onPick={(region) => set({ region, district: "" })} />
           {value.region === HCMC ? (
-            <Picker label="Quận/Huyện" testID="order-district" value={value.district} options={DISTRICTS} onPick={(district) => set({ district })} />
+            <HcmcWardPicker district={value.district} onPick={(district) => set({ district })} />
           ) : (
-            <Field label="Phường/Xã, Quận/Huyện" testID="order-district" value={value.district} onChangeText={(district) => set({ district })} />
+            <Field label="Phường/Xã" testID="order-district" value={value.district} onChangeText={(district) => set({ district })} />
           )}
         </>
       ) : (
@@ -40,6 +40,30 @@ export function DestinationFields({ value, onChange }: { value: Destination; onC
           <Field label="Postcode" testID="order-postcode" keyboardType="number-pad" maxLength={4} value={value.postcode ?? ""} onChangeText={(postcode) => set({ postcode })} />
         </>
       )}
+    </>
+  );
+}
+
+const AREAS = HCMC_AREAS.map((a) => a.area);
+
+/** 168 wards are too many buttons, so narrow by delivery area first. */
+function HcmcWardPicker({ district, onPick }: { district: string; onPick: (ward: string) => void }) {
+  const [picked, setPicked] = useState("");
+  const area = isHcmcWard(district) ? hcmcArea(district) : picked;
+  const wards = HCMC_AREAS.find((a) => a.area === area)?.wards ?? [];
+  return (
+    <>
+      <Picker
+        label="Khu vực (quận cũ)"
+        testID="order-area"
+        value={area}
+        options={AREAS}
+        onPick={(next) => {
+          setPicked(next);
+          if (next !== area) onPick("");
+        }}
+      />
+      {area && <Picker label="Phường/Xã" testID="order-district" value={isHcmcWard(district) ? district : ""} options={wards} onPick={onPick} />}
     </>
   );
 }

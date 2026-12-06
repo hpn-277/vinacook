@@ -32,8 +32,8 @@ export function DispatchSelect({ form, districts }: { form: string; districts: {
 
   return (
     <>
-      <NativeSelect data-row-filter="district" value={district} onChange={(e) => pickDistrict(e.target.value)} aria-label="Lọc theo quận">
-        <NativeSelectOption value="">Tất cả quận</NativeSelectOption>
+      <NativeSelect data-row-filter="district" value={district} onChange={(e) => pickDistrict(e.target.value)} aria-label="Lọc theo khu vực">
+        <NativeSelectOption value="">Tất cả khu vực</NativeSelectOption>
         {districts.map((d) => (
           <NativeSelectOption key={d.name} value={d.name}>
             {d.name} ({d.count})

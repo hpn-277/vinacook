@@ -1,4 +1,4 @@
-import { DISTRICTS } from "./districts";
+import { HCMC_AREAS } from "./hcmc-wards";
 
 /** Where an order goes: anywhere in Việt Nam, or Australia. */
 export const COUNTRY_LABEL = { VN: "Việt Nam", AU: "Australia" } as const;
@@ -51,7 +51,7 @@ export type Destination = {
   country: Country;
   /** Tỉnh/thành, or the AU state. */
   region: string;
-  /** Quận/huyện or phường/xã; in HCMC one of DISTRICTS (drivers are dispatched by it); in AU the suburb. */
+  /** Phường/xã; in HCMC one of HCMC_AREAS' wards (older orders hold an old district name); in AU the suburb. */
   district: string;
   /** AU only. */
   postcode: string | null;
@@ -67,8 +67,8 @@ export function destinationError(d: Destination): DestinationIssue | null {
   if (!d.address.trim()) return bad("address", "Nhập địa chỉ");
   if (d.country === "VN") {
     if (!(VN_PROVINCES as readonly string[]).includes(d.region)) return bad("region", "Chọn tỉnh/thành");
-    if (d.region === HCMC) return (DISTRICTS as readonly string[]).includes(d.district) ? null : bad("district", "Chọn quận/huyện");
-    return d.district.trim() ? null : bad("district", "Nhập quận/huyện, phường/xã");
+    if (d.region === HCMC) return isHcmcWard(d.district) ? null : bad("district", "Chọn phường/xã");
+    return d.district.trim() ? null : bad("district", "Nhập phường/xã");
   }
   if (!(AU_STATES as readonly string[]).includes(d.region)) return bad("region", "Chọn bang (state)");
   if (!d.district.trim()) return bad("district", "Nhập suburb");
@@ -84,10 +84,21 @@ export function formatDestination(d: Place): string {
   return `${company}${d.address}, ${d.district}, ${d.region}`;
 }
 
-/** What the admin groups deliveries by: the HCMC district, else the province, else the AU state. */
+const WARD_AREA = new Map(HCMC_AREAS.flatMap(({ area, wards }) => wards.map((w) => [w, area] as const)));
+
+export function isHcmcWard(district: string): boolean {
+  return WARD_AREA.has(district);
+}
+
+/** The delivery area (old district) drivers are dispatched by. Orders from before 1/7/2025 already store the old district. */
+export function hcmcArea(district: string): string {
+  return WARD_AREA.get(district) ?? district;
+}
+
+/** What the admin groups deliveries by: the HCMC delivery area, else the province, else the AU state. */
 export function deliveryArea(d: Pick<Place, "country" | "region" | "district">): string {
   if (d.country === "AU") return `${d.region}, Australia`;
-  return d.region === HCMC ? d.district : d.region;
+  return d.region === HCMC ? hcmcArea(d.district) : d.region;
 }
 
 /** Phones are stored in local form ("0414578383"); +61 / +84 prefixes are folded in. Calling an AU number from VN needs +61. */

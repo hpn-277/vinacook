@@ -106,7 +106,7 @@ async function customerCheckout(page: Page, items: Record<string, number>, info:
   await page.getByLabel("Họ tên").fill(info.name);
   await page.getByLabel("Số điện thoại").fill(info.phone);
   await page.getByLabel("Địa chỉ").fill(info.address);
-  await page.getByLabel("Quận/Huyện").selectOption(info.district);
+  await page.getByLabel("Phường/Xã").selectOption(info.district);
   await page.getByRole("button", { name: "Xác nhận đặt hàng" }).click();
   const text = await page.getByRole("status").innerText();
   const code = /DH\d{6}/.exec(text)?.[0];
@@ -162,7 +162,7 @@ async function main() {
     const placedA = await customerCheckout(
       customer.page,
       { "Mì trứng - Bao": 1, "Mì trứng - Kg": 5, "Bún tươi - Thùng": 2 },
-      { name: "Chị Mai", phone: "0909111222", address: "100 Nguyễn Trãi", district: "Quận 5" },
+      { name: "Chị Mai", phone: "0909111222", address: "100 Nguyễn Trãi", district: "Phường Chợ Lớn" },
     );
     const A = placedA.code;
     const a0 = await order(A);
@@ -199,7 +199,7 @@ async function main() {
     const placedC = await customerCheckout(
       walkIn.page,
       { "Mì trứng - Thùng": 1, "Mì trứng - Kg": 5 },
-      { name: "Anh Tùng", phone: "0909333444", address: "5 Hoàng Văn Thụ", district: "Tân Bình" },
+      { name: "Anh Tùng", phone: "0909333444", address: "5 Hoàng Văn Thụ", district: "Phường Tân Bình" },
     );
     const C = placedC.code;
     const c0 = await order(C);
@@ -211,7 +211,7 @@ async function main() {
 
     step("spam order to be cancelled before close");
     const spam = await newPage(browser, true);
-    const { code: S } = await customerCheckout(spam.page, { "Mì quảng - Kg": 3 }, { name: "Khách lạ", phone: "0909777888", address: "1 Lê Duẩn", district: "Quận 1" });
+    const { code: S } = await customerCheckout(spam.page, { "Mì quảng - Kg": 3 }, { name: "Khách lạ", phone: "0909777888", address: "1 Lê Duẩn", district: "Phường Bến Thành" });
     eq((await order(S)).production_date, D, "spam order lands on the same day");
 
     step("admin reviews placed orders without an approval step");
@@ -261,7 +261,7 @@ async function main() {
 
     step("late order after close rolls to next open day");
     const late = await newPage(browser, true);
-    const { code: L } = await customerCheckout(late.page, { "Bún tươi - Túi": 1 }, { name: "Cô Ba", phone: "0909555666", address: "9 Lê Lợi", district: "Quận 1" });
+    const { code: L } = await customerCheckout(late.page, { "Bún tươi - Túi": 1 }, { name: "Cô Ba", phone: "0909555666", address: "9 Lê Lợi", district: "Phường Bến Thành" });
     eq((await order(L)).production_date, addDays(D, 1), "order on closed day goes to next day");
 
     step("factories see only their own jobs, read-only");
@@ -338,10 +338,10 @@ async function main() {
     const waiting = section(d1.page, "Chờ lên xe");
     eq([await waiting.locator(`[data-order-code="${A}"]`).count(), await waiting.locator(`[data-order-code="${B}"]`).count()], [1, 1], "driver1 sees A and B under Chờ lên xe");
     const driverCardA = await waiting.locator(`[data-order-code="${A}"]`).innerText();
-    assert(driverCardA.includes("Chị Mai") && driverCardA.includes("100 Nguyễn Trãi, Quận 5") && driverCardA.includes("Tổng 50 kg") && driverCardA.includes(`Thu hộ ${formatVnd(a0.total)}`), "driver card shows customer, address, kg and COD");
+    assert(driverCardA.includes("Chị Mai") && driverCardA.includes("100 Nguyễn Trãi, Phường Chợ Lớn") && driverCardA.includes("Tổng 50 kg") && driverCardA.includes(`Thu hộ ${formatVnd(a0.total)}`), "driver card shows customer, address, kg and COD");
     eq(
       await waiting.locator(`[data-order-code="${A}"]`).getByRole("link", { name: /Chỉ đường/ }).getAttribute("href"),
-      `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent("100 Nguyễn Trãi, Quận 5, TP. Hồ Chí Minh")}`,
+      `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent("100 Nguyễn Trãi, Phường Chợ Lớn, TP. Hồ Chí Minh")}`,
       "Maps button opens directions to the full address",
     );
     eq(await waiting.locator(`[data-order-code="${A}"]`).getByRole("link", { name: /Gọi/ }).getAttribute("href"), "tel:0909111222", "call button dials the customer");
@@ -508,9 +508,9 @@ async function main() {
         await customer.page.getByLabel("Họ tên").inputValue(),
         await customer.page.getByLabel("Số điện thoại").inputValue(),
         await customer.page.getByLabel("Địa chỉ").inputValue(),
-        await customer.page.getByLabel("Quận/Huyện").inputValue(),
+        await customer.page.getByLabel("Phường/Xã").inputValue(),
       ],
-      ["Chị Mai", "0909111222", "100 Nguyễn Trãi", "Quận 5"],
+      ["Chị Mai", "0909111222", "100 Nguyễn Trãi", "Phường Chợ Lớn"],
       "reorder prefills the customer",
     );
     eq(await customer.page.getByTestId("checkout-total").innerText(), formatVnd(30 * 31300), "reorder of the remaining 30 kg is priced at today's retail");

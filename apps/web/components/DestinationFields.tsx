@@ -3,14 +3,24 @@
 import { useState } from "react";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { AU_STATES, COUNTRIES, COUNTRY_LABEL, HCMC, VN_PROVINCES, type Country, type Destination, type DestinationIssue } from "@noodle/core/domain/destination";
-import { DISTRICTS } from "@noodle/core/domain/districts";
+import { NativeSelect, NativeSelectOptGroup, NativeSelectOption } from "@/components/ui/native-select";
+import {
+  AU_STATES,
+  COUNTRIES,
+  COUNTRY_LABEL,
+  HCMC,
+  VN_PROVINCES,
+  isHcmcWard,
+  type Country,
+  type Destination,
+  type DestinationIssue,
+} from "@noodle/core/domain/destination";
+import { HCMC_AREAS } from "@noodle/core/domain/hcmc-wards";
 
 export type DestinationErrors = Partial<Record<DestinationIssue["field"], string>>;
 
 /**
- * Country, then Việt Nam's tỉnh/thành (HCMC picks a dispatch district) or an Australian address.
+ * Country, then Việt Nam's tỉnh/thành and phường/xã (HCMC picks from the official list) or an Australian address.
  * Field names match lib/mutations' destination(fd). `id` prefixes the input ids so two forms can share a page.
  * `errors` shows a message under each invalid field.
  */
@@ -67,27 +77,31 @@ export function DestinationFields({ id, value, errors = {} }: { id: string; valu
           </Field>
           {region === HCMC ? (
             <Field key="hcmc" data-invalid={!!errors.district}>
-              <FieldLabel htmlFor={`${id}-district`}>Quận/Huyện</FieldLabel>
+              <FieldLabel htmlFor={`${id}-district`}>Phường/Xã</FieldLabel>
               <NativeSelect
                 id={`${id}-district`}
                 name="district"
                 required
-                defaultValue={same && value?.region === HCMC ? value.district : ""}
+                defaultValue={same && value?.region === HCMC && isHcmcWard(value.district) ? value.district : ""}
                 className="w-full"
                 {...invalid("district")}
               >
                 <NativeSelectOption value="" disabled>
-                  Chọn quận/huyện
+                  Chọn phường/xã
                 </NativeSelectOption>
-                {DISTRICTS.map((d) => (
-                  <NativeSelectOption key={d}>{d}</NativeSelectOption>
+                {HCMC_AREAS.map(({ area, wards }) => (
+                  <NativeSelectOptGroup key={area} label={area}>
+                    {wards.map((w) => (
+                      <NativeSelectOption key={w}>{w}</NativeSelectOption>
+                    ))}
+                  </NativeSelectOptGroup>
                 ))}
               </NativeSelect>
               <FieldError>{errors.district}</FieldError>
             </Field>
           ) : (
             <Field key="province" data-invalid={!!errors.district}>
-              <FieldLabel htmlFor={`${id}-district`}>Phường/Xã, Quận/Huyện</FieldLabel>
+              <FieldLabel htmlFor={`${id}-district`}>Phường/Xã</FieldLabel>
               <Input id={`${id}-district`} name="district" required defaultValue={same && value?.region === region ? value.district : ""} {...invalid("district")} />
               <FieldError>{errors.district}</FieldError>
             </Field>

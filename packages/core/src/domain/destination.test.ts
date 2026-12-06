@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { phone, destination } from "../form";
-import { deliveryArea, dialable, formatDestination, type Destination } from "./destination";
+import { deliveryArea, dialable, formatDestination, hcmcArea, type Destination } from "./destination";
+import { HCMC_AREAS } from "./hcmc-wards";
 
 const au: Destination = {
   country: "AU",
@@ -22,14 +23,31 @@ describe("destination", () => {
     expect(destination.safeParse({ ...au, postcode: "219" }).error?.issues[0].message).toBe("Postcode gồm 4 số");
   });
 
-  it("HCMC must use a dispatch district; other provinces take free text", () => {
-    const vn = { country: "VN", region: "TP. Hồ Chí Minh", district: "Quận 5", address: "12 Trần Hưng Đạo", postcode: "9999", company: "" };
+  it("HCMC must use a new phường/xã and groups by its old district; other provinces take free text", () => {
+    const vn = { country: "VN", region: "TP. Hồ Chí Minh", district: "Phường Bến Thành", address: "12 Trần Hưng Đạo", postcode: "9999", company: "" };
     const ok = destination.parse(vn);
-    expect([ok.postcode, ok.company, deliveryArea(ok)]).toEqual([null, null, "Quận 5"]);
+    expect([ok.postcode, ok.company, deliveryArea(ok)]).toEqual([null, null, "Quận 1"]);
+    expect(destination.safeParse({ ...vn, district: "Quận 5" }).error?.issues[0].message).toBe("Chọn phường/xã");
     expect(destination.safeParse({ ...vn, district: "Phường Bến Nghé" }).success).toBe(false);
     const hn = destination.parse({ ...vn, region: "Hà Nội", district: "Phường Hoàn Kiếm" });
     expect([formatDestination(hn), deliveryArea(hn)]).toEqual(["12 Trần Hưng Đạo, Phường Hoàn Kiếm, Hà Nội", "Hà Nội"]);
     expect(destination.safeParse({ ...vn, region: "Bình Dương" }).error?.issues[0].message).toBe("Chọn tỉnh/thành");
+  });
+});
+
+describe("HCMC wards", () => {
+  it("maps new wards to their delivery area and keeps legacy old-district values", () => {
+    expect(hcmcArea("Phường Bến Thành")).toBe("Quận 1");
+    expect(hcmcArea("Phường Linh Xuân")).toBe("Thủ Đức");
+    expect(hcmcArea("Đặc khu Côn Đảo")).toBe("Côn Đảo");
+    expect(hcmcArea("Gò Vấp")).toBe("Gò Vấp");
+    expect(deliveryArea({ country: "VN", region: "TP. Hồ Chí Minh", district: "Gò Vấp" })).toBe("Gò Vấp");
+  });
+
+  it("lists the 168 official wards once each", () => {
+    const wards = HCMC_AREAS.flatMap((a) => a.wards);
+    expect(wards).toHaveLength(168);
+    expect(new Set(wards).size).toBe(168);
   });
 });
 
