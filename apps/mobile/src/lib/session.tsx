@@ -1,4 +1,6 @@
+import * as Linking from "expo-linking";
 import * as SecureStore from "expo-secure-store";
+import * as WebBrowser from "expo-web-browser";
 import { createContext, use, useEffect, useState, type ReactNode } from "react";
 import type { StaffRole } from "@noodle/core/staff";
 import { API_URL } from "@/lib/config";
@@ -25,6 +27,20 @@ async function post(path: string, body: unknown): Promise<Session> {
 
 export async function signIn(email: string, password: string) {
   save(await post("session", { email: email.trim(), password }));
+}
+
+const ZALO_REFUSAL: Record<string, string> = {
+  pending: "Tài khoản Zalo chưa được cấp quyền. Báo quản lý duyệt, rồi đăng nhập lại bằng Zalo.",
+  failed: "Đăng nhập Zalo không thành công. Vui lòng thử lại.",
+};
+
+/** Zalo's login page runs in the browser; the API sends it back to vinacook://auth with a single-use token or an error. */
+export async function signInWithZalo() {
+  const result = await WebBrowser.openAuthSessionAsync(`${API_URL}/api/v1/auth/zalo/start?client=mobile`, "vinacook://auth");
+  if (result.type !== "success") return;
+  const { token, error } = Linking.parse(result.url).queryParams ?? {};
+  if (typeof token !== "string") throw new Error(ZALO_REFUSAL[String(error)] ?? ZALO_REFUSAL.failed);
+  save(await post("zalo/exchange", { token }));
 }
 
 export function signOut() {

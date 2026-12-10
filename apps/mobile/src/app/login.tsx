@@ -1,7 +1,7 @@
 import { Link, Redirect } from "expo-router";
 import { useState } from "react";
 import { Button, Card, Field, Notice, Screen, Title, colors } from "@/components/ui";
-import { signIn, useSession } from "@/lib/session";
+import { signIn, signInWithZalo, useSession } from "@/lib/session";
 
 export default function Login() {
   const { session } = useSession();
@@ -12,22 +12,24 @@ export default function Login() {
   const [error, setError] = useState<string | null>(null);
   if (session) return <Redirect href="/" />;
 
-  const submit = async () => {
+  const run = async (attempt: () => Promise<void>) => {
     setPending(true);
     setError(null);
     try {
-      await signIn(email, password);
+      await attempt();
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setPending(false);
     }
   };
+  const submit = () => run(() => signIn(email, password));
 
   return (
     <Screen safeTop>
       <Title>Đăng nhập nhân viên</Title>
       <Card>
+        <Button label="Đăng nhập bằng Zalo" variant="outline" size="lg" testID="login-zalo" onPress={() => run(signInWithZalo)} pending={pending} />
         <Field label="Email" testID="login-email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="username" keyboardType="email-address" />
         <Field label="Mật khẩu" testID="login-password" value={password} onChangeText={setPassword} secureTextEntry={!shown} autoComplete="current-password" onSubmitEditing={submit} />
         <Button label={shown ? "Ẩn mật khẩu" : "Hiện mật khẩu"} variant="ghost" size="sm" onPress={() => setShown(!shown)} />

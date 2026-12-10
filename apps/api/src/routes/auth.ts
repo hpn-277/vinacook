@@ -15,10 +15,10 @@ const passwordSchema = z
   .object({ password: z.string().min(8, "Mật khẩu tối thiểu 8 ký tự"), confirm: z.string() })
   .refine((v) => v.password === v.confirm, "Hai mật khẩu không khớp");
 
-const profile = ({ id, name, role, phone, ref_code, factory_id }: Staff) => ({ id, name, role, phone, ref_code, factory_id });
+export const profile = ({ id, name, role, phone, ref_code, factory_id }: Staff) => ({ id, name, role, phone, ref_code, factory_id });
 
 type TokenSession = { access_token: string; refresh_token: string; expires_at?: number };
-const tokens = (s: TokenSession) => ({ access_token: s.access_token, refresh_token: s.refresh_token, expires_at: s.expires_at ?? 0 });
+export const tokens = (s: TokenSession) => ({ access_token: s.access_token, refresh_token: s.refresh_token, expires_at: s.expires_at ?? 0 });
 
 /**
  * Web sign-in (`/login`) sets the Supabase session cookies. Token clients (mobile) use `/session` and `/refresh`

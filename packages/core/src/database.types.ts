@@ -421,6 +421,34 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"zalo_accounts": {
+                  Row: {
+                    "auth_user_id": string,"avatar_url": string | null,"created_at": string,"last_login_at": string,"name": string,"zalo_user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auth_user_id": string,"avatar_url"?: string | null,"created_at"?: string,"last_login_at"?: string,"name": string,"zalo_user_id": string
+                  }
+                  Update: {
+                    "auth_user_id"?: string,"avatar_url"?: string | null,"created_at"?: string,"last_login_at"?: string,"name"?: string,"zalo_user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"zalo_tokens": {
+                  Row: {
+                    "access_token": string,"expires_at": string,"id": number,"refresh_token": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "access_token": string,"expires_at": string,"id"?: number,"refresh_token": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "access_token"?: string,"expires_at"?: string,"id"?: number,"refresh_token"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 }
           }
           Views: {
@@ -429,6 +457,9 @@ isOneToOne: false
           Functions: {
             "advance_factory_jobs":
 { Args: { "p_date": string,"p_factory_id": number,"p_from": Database["public"]['Enums']["job_status"],"p_to": Database["public"]['Enums']["job_status"] }; Returns: number
+                           },
+"auth_phone":
+{ Args: { "p": string }; Returns: string
                            },
 "book_external_shipment":
 { Args: { "p_carrier": Database["public"]['Enums']["ship_carrier"],"p_carrier_label": string,"p_carrier_other"?: string,"p_fee": number,"p_note"?: string,"p_order_id": number,"p_photo_path": string,"p_shipper_name"?: string,"p_shipper_phone"?: string,"p_staff_id": number }; Returns: number

@@ -8,4 +8,6 @@ export const env = {
   supabaseUrl: () => required("SUPABASE_URL"),
   publishableKey: () => required("SUPABASE_PUBLISHABLE_KEY"),
   secretKey: () => required("SUPABASE_SECRET_KEY"),
+  zaloAppId: () => required("ZALO_APP_ID"),
+  zaloSecretKey: () => required("ZALO_SECRET_KEY"),
 };

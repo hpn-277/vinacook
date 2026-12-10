@@ -105,6 +105,20 @@ Every staff password is `password123`.
 
 Customers do not log in. Open `/r/NVKD01` to order as a customer referred by sale1.
 
+### Đăng nhập bằng Zalo
+
+Staff can also sign in with Zalo (web `/login`, mobile login screen). Anyone can complete the Zalo step, but only an active staff row lets them in. A first sign-in stores the Zalo account in `zalo_accounts` with an auth user on a made-up `@zalo.invalid` email, since Zalo shares no email or phone. The account then waits under "Zalo chờ duyệt" on `/admin/staff`. There an admin adds it as new staff, links it to an existing staff member (who keeps their email login), or deletes it.
+
+The flow is in `apps/api/src/routes/zalo.ts`. `/api/v1/auth/zalo/start` redirects to Zalo with PKCE. `/callback` opens the Supabase session from a magic link that is never sent. The web app gets cookies. The mobile app gets a single-use token on `vinacook://auth`, which it trades at `/exchange`.
+
+Setup in the Zalo app (developers.zalo.me, app ID in `apps/api/wrangler.jsonc`):
+
+1. Xác thực domain: every host used, e.g. `vinacook.net` and `www.vinacook.net`. Each host is verified separately.
+2. Đăng nhập bằng Zalo → Web → Callback URL: `https://<host>/api/v1/auth/zalo/callback` for each host, plus `http://localhost:3000/...` for local dev. The callback must match the address the browser uses exactly, port included.
+3. API secret: `cd apps/api && npx wrangler secret put ZALO_SECRET_KEY`. Locally, add `ZALO_SECRET_KEY=…` to `apps/api/.dev.vars`; `pnpm run env` keeps it.
+
+Zalo's profile call (`/me`) refuses servers outside Vietnam (error -501). To develop from abroad, add `ZALO_DEV_PROFILE=1` to `apps/api/.dev.vars`: on `localhost` that refusal then signs in a fixed stand-in account, "Zalo Dev (local)". Never set it in production.
+
 ## Tests
 
 ```sh

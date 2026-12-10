@@ -6,6 +6,8 @@
   "compatibility_flags": ["nodejs_compat"],
   // Reached through the web worker's API service binding (same origin /api/* and /files/*), not directly.
   "workers_dev": false,
+  // "Đăng nhập bằng Zalo" app (developers.zalo.me). ZALO_SECRET_KEY is a secret: `wrangler secret put`, locally .dev.vars.
+  "vars": { "ZALO_APP_ID": "2829253260630783719" },
   // Delivery photos (staff-only) and product images (public), served by src/routes/files.ts.
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "noodle-files" }]
 }
