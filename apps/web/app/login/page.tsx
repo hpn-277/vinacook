@@ -5,7 +5,7 @@ import { PageTitle } from "@/components/page-title";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
-import { Field, FieldGroup, FieldLabel, FieldSeparator } from "@/components/ui/field";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { currentStaff } from "@/lib/auth";
@@ -14,8 +14,6 @@ import { ROLE_HOME } from "@noodle/core/staff";
 const NOTICE: Record<string, { text: string; error?: boolean }> = {
   "link=expired": { text: "Link đã hết hạn hoặc đã được dùng. Bấm “Quên mật khẩu?” để nhận link mới.", error: true },
   "password=set": { text: "Đã đặt mật khẩu nhưng tài khoản chưa được cấp quyền. Liên hệ quản lý." },
-  "zalo=pending": { text: "Tài khoản Zalo chưa được cấp quyền. Báo quản lý duyệt, rồi đăng nhập lại bằng Zalo." },
-  "zalo=failed": { text: "Đăng nhập Zalo không thành công. Vui lòng thử lại.", error: true },
 };
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
@@ -35,14 +33,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         </Alert>
       )}
       <Card>
-        <CardContent className="space-y-6">
-          {/* A full-page GET, not next/link: the API route redirects off-site to Zalo's login page. */}
-          <form action="/api/v1/auth/zalo/start">
-            <Button type="submit" size="lg" variant="outline" className="w-full">
-              Đăng nhập bằng Zalo
-            </Button>
-          </form>
-          <FieldSeparator>hoặc bằng email</FieldSeparator>
+        <CardContent>
           <ActionForm action="login">
             <FieldGroup>
               <Field>

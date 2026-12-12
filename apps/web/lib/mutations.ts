@@ -105,10 +105,6 @@ export const mutations = {
   createStaff: (fd: FormData) => api.staff.$post({ json: { email: text(fd, "email"), ...staffFields(fd) } }),
   updateStaff: (fd: FormData) => api.staff[":id"].$patch({ param: param(fd, "id"), json: { active: checked(fd, "active"), ...staffFields(fd) } }),
   sendPasswordLink: (fd: FormData) => api.staff[":id"]["password-link"].$post({ param: param(fd, "id") }),
-  createStaffFromZalo: (fd: FormData) => api.staff.zalo.$post({ json: { zalo_user_id: text(fd, "zalo_user_id"), ...staffFields(fd) } }),
-  dismissZalo: (fd: FormData) => api.staff.zalo[":zalo_user_id"].$delete({ param: { zalo_user_id: text(fd, "zalo_user_id") } }),
-  linkZalo: (fd: FormData) => api.staff[":id"].zalo.$post({ param: param(fd, "id"), json: { zalo_user_id: text(fd, "zalo_user_id") } }),
-  unlinkZalo: (fd: FormData) => api.staff[":id"].zalo.$delete({ param: param(fd, "id") }),
 
   departOrders: (fd: FormData) => api.driver.orders.depart.$post({ json: { order_ids: ids(fd, "order_id") } }),
   completeDelivery: (fd: FormData) => multipart(api.driver.orders[":id"].complete.$url({ param: param(fd) }), "POST", fd),

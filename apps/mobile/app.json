@@ -37,8 +37,7 @@
             "usesCleartextTraffic": true
           }
         }
-      ],
-      "expo-web-browser"
+      ]
     ],
     "scheme": "vinacook",
     "experiments": {

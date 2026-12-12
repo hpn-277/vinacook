@@ -17,10 +17,8 @@ import { reviews } from "./routes/reviews";
 import { sale } from "./routes/sale";
 import { shop } from "./routes/shop";
 import { staff } from "./routes/staff";
-import { zalo } from "./routes/zalo";
 
 const v1 = new Hono()
-  .route("/auth/zalo", zalo)
   .route("/auth", auth)
   .route("/shop", shop)
   .route("/orders", orders)
