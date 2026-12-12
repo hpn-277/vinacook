@@ -28,13 +28,13 @@ export default function Login() {
     <Screen safeTop>
       <Title>Đăng nhập nhân viên</Title>
       <Card>
-        <Field label="Email" testID="login-email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="username" keyboardType="email-address" />
+        <Field label="Số điện thoại hoặc email" testID="login-email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="username" keyboardType="email-address" />
         <Field label="Mật khẩu" testID="login-password" value={password} onChangeText={setPassword} secureTextEntry={!shown} autoComplete="current-password" onSubmitEditing={submit} />
         <Button label={shown ? "Ẩn mật khẩu" : "Hiện mật khẩu"} variant="ghost" size="sm" onPress={() => setShown(!shown)} />
         <Button label="Đăng nhập" size="lg" testID="login-submit" onPress={submit} pending={pending} />
         <Notice result={error ? { ok: false, text: error } : null} />
         <Link href="/forgot-password" style={{ color: colors.primary, textAlign: "center", paddingVertical: 8 }}>
-          Quên mật khẩu?
+          Lần đầu / Quên mật khẩu?
         </Link>
       </Card>
     </Screen>

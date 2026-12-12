@@ -6,8 +6,8 @@
   "compatibility_flags": ["nodejs_compat"],
   // Reached through the web worker's API service binding (same origin /api/* and /files/*), not directly.
   "workers_dev": false,
-  // Zalo app (developers.zalo.me), for sending OTP via the Vinacook OA (ZNS). ZALO_SECRET_KEY is a secret: `wrangler secret put`, locally .dev.vars.
-  "vars": { "ZALO_APP_ID": "2829253260630783719" },
+  // Zalo app (developers.zalo.me) + ZNS template "VinaCook OTP đăng nhập": staff sign-in codes via the Vinacook OA. ZALO_SECRET_KEY is a secret: `wrangler secret put`, locally .dev.vars.
+  "vars": { "ZALO_APP_ID": "2829253260630783719", "ZALO_ZNS_TEMPLATE_ID": "679969" },
   // Delivery photos (staff-only) and product images (public), served by src/routes/files.ts.
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "noodle-files" }]
 }

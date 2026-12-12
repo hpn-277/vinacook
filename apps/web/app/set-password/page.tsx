@@ -10,7 +10,9 @@ import { authClient } from "@/lib/supabase/auth-client";
 
 export default async function SetPasswordPage() {
   const { data } = await (await authClient()).auth.getClaims();
-  if (!data?.claims?.email) redirect("/login?link=expired");
+  // Signed in by Zalo code: the JWT holds the phone as E.164 digits ("84912…"); show it as staff typed it.
+  const login = data?.claims?.email || String(data?.claims?.phone ?? "").replace(/^(84|61)/, "0");
+  if (!login) redirect("/login?link=expired");
   return (
     <main className="mx-auto max-w-sm p-4 pt-16">
       <PageTitle>Đặt mật khẩu</PageTitle>
@@ -19,8 +21,8 @@ export default async function SetPasswordPage() {
           <ActionForm action="setPassword">
             <FieldGroup>
               <Field>
-                <FieldLabel htmlFor="set-email">Email</FieldLabel>
-                <Input id="set-email" value={String(data.claims.email)} readOnly autoComplete="username" />
+                <FieldLabel htmlFor="set-email">Tài khoản</FieldLabel>
+                <Input id="set-email" value={String(login)} readOnly autoComplete="username" />
               </Field>
               <Field>
                 <FieldLabel htmlFor="set-password">Mật khẩu mới</FieldLabel>

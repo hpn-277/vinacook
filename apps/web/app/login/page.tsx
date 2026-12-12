@@ -12,7 +12,7 @@ import { currentStaff } from "@/lib/auth";
 import { ROLE_HOME } from "@noodle/core/staff";
 
 const NOTICE: Record<string, { text: string; error?: boolean }> = {
-  "link=expired": { text: "Link đã hết hạn hoặc đã được dùng. Bấm “Quên mật khẩu?” để nhận link mới.", error: true },
+  "link=expired": { text: "Link đã hết hạn hoặc đã được dùng. Bấm “Lần đầu / Quên mật khẩu?” để nhận mã hoặc link mới.", error: true },
   "password=set": { text: "Đã đặt mật khẩu nhưng tài khoản chưa được cấp quyền. Liên hệ quản lý." },
 };
 
@@ -37,14 +37,14 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           <ActionForm action="login">
             <FieldGroup>
               <Field>
-                <FieldLabel htmlFor="login-email">Email</FieldLabel>
-                <Input id="login-email" name="email" type="email" required autoComplete="username" />
+                <FieldLabel htmlFor="login-email">Số điện thoại hoặc email</FieldLabel>
+                <Input id="login-email" name="email" required autoComplete="username" />
               </Field>
               <Field>
                 <div className="flex items-center justify-between">
                   <FieldLabel htmlFor="login-password">Mật khẩu</FieldLabel>
                   <Link href="/forgot-password" className="text-sm text-primary underline-offset-4 hover:underline">
-                    Quên mật khẩu?
+                    Lần đầu / Quên mật khẩu?
                   </Link>
                 </div>
                 <PasswordInput id="login-password" name="password" required autoComplete="current-password" />

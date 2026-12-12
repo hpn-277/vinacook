@@ -261,18 +261,27 @@ content_path = "./supabase/templates/recovery.html"
 # content_path = "./supabase/templates/password_changed_notification.html"
 
 [auth.sms]
-# Allow/disallow new user signups via SMS to your project.
-enable_signup = false
+# Staff sign in with a Zalo OTP. In this CLI version this key is the phone provider switch
+# (GOTRUE_EXTERNAL_PHONE_ENABLED), not just sign-ups: the API asks with shouldCreateUser false, and the send_sms hook
+# only messages active staff.
+enable_signup = true
 # If enabled, users need to confirm their phone number before signing in.
 enable_confirmations = false
 # Template for sending OTP to users
 template = "Your code is {{ .Code }}"
-# Controls the minimum amount of time that must pass before sending another sms otp.
-max_frequency = "5s"
+# Controls the minimum amount of time that must pass before sending another sms otp. Matches the login form's resend countdown.
+max_frequency = "60s"
 
-# Use pre-defined map of phone number to OTP for testing.
-# [auth.sms.test_otp]
-# 4152127777 = "123456"
+# Seeded manager@local (0900000000) always gets this code, without calling the hook.
+[auth.sms.test_otp]
+84900000000 = "123456"
+
+# Delivers sign-in codes through Zalo (apps/api/src/routes/hooks.ts). Local-only secret: production sets its own in the
+# Dashboard and as the API worker's SEND_SMS_HOOK_SECRET. `pnpm run env` copies this one into apps/api/.dev.vars.
+[auth.hook.send_sms]
+enabled = true
+uri = "http://host.docker.internal:8787/api/v1/hooks/send-sms"
+secrets = "v1,whsec_n8yDKr44ccWvIbmLHcaIrhZ82xbhK+FUaq11+II8k1I="
 
 # Configure logged in session timeouts.
 # [auth.sessions]
@@ -292,12 +301,13 @@ max_frequency = "5s"
 # uri = "pg-functions://<database>/<schema>/<hook_name>"
 
 # Configure one of the supported SMS providers: `twilio`, `twilio_verify`, `messagebird`, `textlocal`, `vonage`.
+# The CLI only switches the phone provider on (GOTRUE_EXTERNAL_PHONE_ENABLED) when an SMS provider is enabled, so
+# Twilio is on with dummy values; the send_sms hook takes over delivery and Twilio is never called.
 [auth.sms.twilio]
-enabled = false
-account_sid = ""
-message_service_sid = ""
-# DO NOT commit your Twilio auth token to git. Use environment variable substitution instead:
-auth_token = "env(SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN)"
+enabled = true
+account_sid = "unused-send-sms-hook"
+message_service_sid = "unused-send-sms-hook"
+auth_token = "unused-send-sms-hook"
 
 # Multi-factor-authentication is available to Supabase Pro plan.
 [auth.mfa]

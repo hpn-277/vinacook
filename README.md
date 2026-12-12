@@ -87,6 +87,24 @@ Locally the emails land in Mailpit at http://127.0.0.1:54324.
 
 `pnpm --filter @noodle/web preview` runs the production build on the local Workers runtime with `apps/web/.dev.vars`. After changing a `wrangler.jsonc`, run `pnpm --filter <app> cf-typegen`.
 
+### Phone sign-in and Zalo codes
+
+Staff sign in with a phone number (or email) and password. To choose a first password or reset a forgotten one, "Lần đầu / Quên mật khẩu?" sends a 6-digit code to the Zalo account of that phone; the code signs them in and they set a password (web `/set-password`, mobile `POST /auth/password`). An admin can add staff with a phone only. Supabase Auth makes, expires and checks the code; its Send SMS hook calls `POST /api/v1/hooks/send-sms`, which sends it as Zalo ZNS template 679969 ("VinaCook OTP đăng nhập", parameter `otp`). Only active staff get a message, at most 5 per 24 hours each (`claim_otp_send`), since each costs ~400đ. A trigger copies `staff.phone` into `auth.users.phone` in E.164 (`0912…` → `84912…`, AU `04…` → `614…`), so two staff cannot share a phone.
+
+Production setup:
+
+1. Supabase Dashboard → Authentication → Hooks → Send SMS: HTTPS, URL `https://vinacook.net/api/v1/hooks/send-sms`, and generate its secret (`v1,whsec_…`).
+2. API worker secret: `cd apps/api && npx wrangler secret put SEND_SMS_HOOK_SECRET` (the secret from step 1). `ZALO_APP_ID` and `ZALO_ZNS_TEMPLATE_ID` are vars in `apps/api/wrangler.jsonc`; `ZALO_SECRET_KEY` is already a secret.
+3. Supabase Dashboard → Authentication → Sign In / Providers → Phone: enable it, with phone sign-ups off.
+4. Store the OA's first token pair (Zalo API Explorer, OA access token for the Vinacook OA). The API refreshes it from then on. Zalo refresh tokens are single-use, so never insert a pair the API has already refreshed. Run this again only if the API stops sending, for example after three months without a refresh:
+
+```sql
+insert into zalo_tokens (access_token, refresh_token, expires_at) values ('<access_token>', '<refresh_token>', now() + interval '24 hours')
+on conflict (id) do update set access_token = excluded.access_token, refresh_token = excluded.refresh_token, expires_at = excluded.expires_at, updated_at = now();
+```
+
+Locally nothing goes to Zalo: `pnpm run env` copies the hook secret from `supabase/config.toml` into `apps/api/.dev.vars`, and the API prints `OTP for <phone>: <code>` in the `pnpm dev` output. manager@local (`0900000000`) always gets `123456` (`[auth.sms.test_otp]`). After changing `supabase/config.toml`, restart Supabase (`npx supabase stop && npx supabase start`).
+
 ## Logins
 
 Every staff password is `password123`.

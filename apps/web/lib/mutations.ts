@@ -52,6 +52,8 @@ const contact = (fd: FormData) => ({
  */
 export const mutations = {
   login: (fd: FormData) => api.auth.login.$post({ json: { email: text(fd, "email"), password: text(fd, "password") } }),
+  otpSend: (fd: FormData) => api.auth.otp.send.$post({ json: { phone: text(fd, "phone") } }),
+  otpVerify: (fd: FormData) => api.auth.otp.verify.$post({ json: { phone: text(fd, "phone"), token: text(fd, "token") } }),
   logout: () => api.auth.logout.$post(),
   requestReset: (fd: FormData) => api.auth["forgot-password"].$post({ json: { email: text(fd, "email") } }),
   setPassword: (fd: FormData) => api.auth["set-password"].$post({ json: { password: text(fd, "password"), confirm: text(fd, "confirm") } }),

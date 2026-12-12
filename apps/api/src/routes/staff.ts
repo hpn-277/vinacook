@@ -3,6 +3,7 @@ import { z } from "zod";
 import { check, DomainError, unwrap } from "@noodle/core/action";
 import { Constants } from "@noodle/core/database.types";
 import { db } from "@noodle/core/db";
+import { toAuthPhone } from "@noodle/core/domain/phone";
 import { id, phone } from "@noodle/core/form";
 import { can, valid } from "../http";
 
@@ -20,7 +21,9 @@ function byRole<T extends { role: string; commission_pct: number | null; factory
   return { ...s, commission_pct: s.role === "sale" ? s.commission_pct ?? 0 : null, factory_id: s.role === "factory" ? s.factory_id : null };
 }
 
-const newStaffSchema = z.object({ email: z.email("Email không hợp lệ").or(z.string().regex(/^[^\s@]+@[^\s@]+$/, "Email không hợp lệ")), ...roleFields });
+const newStaffSchema = z
+  .object({ email: z.literal("").or(z.email("Email không hợp lệ")).or(z.string().regex(/^[^\s@]+@[^\s@]+$/, "Email không hợp lệ")), ...roleFields })
+  .refine((s) => s.email || s.phone, "Nhập email hoặc số điện thoại");
 const updateStaffSchema = z.object({ active: z.boolean(), ...roleFields });
 const staffParam = valid("param", z.object({ id }));
 
@@ -32,12 +35,18 @@ async function refCodeFor(role: string, current: string | null): Promise<string 
 
 export const staff = new Hono()
   .use(can("staff.manage"))
-  /** The new staff member gets an email with a link to choose their own password (supabase/templates/invite.html). */
+  /**
+   * With an email, the new staff member gets a link to choose their own password (supabase/templates/invite.html).
+   * Phone only: they choose it themselves after a Zalo code ("Lần đầu / Quên mật khẩu?" on /login).
+   */
   .post("/", valid("json", newStaffSchema), async (c) => {
     const { email, ...fields } = c.req.valid("json");
     const row = byRole(fields);
-    const { data, error } = await db().auth.admin.inviteUserByEmail(email.trim().toLowerCase());
+    const { data, error } = email
+      ? await db().auth.admin.inviteUserByEmail(email.trim().toLowerCase())
+      : await db().auth.admin.createUser({ phone: toAuthPhone(row.phone!), phone_confirm: true });
     if (error?.code === "email_exists") throw new DomainError("Email này đã có tài khoản");
+    if (error?.code === "phone_exists") throw new DomainError("Số điện thoại này đã có tài khoản");
     if (error || !data.user) throw new DomainError(`Không tạo được tài khoản: ${error?.message ?? ""}`);
     const authUserId = data.user.id;
     const refCode = await refCodeFor(row.role, null);
@@ -46,7 +55,12 @@ export const staff = new Hono()
       await db().auth.admin.deleteUser(authUserId);
       throw new DomainError(`Không tạo được nhân viên: ${insertError.message}`);
     }
-    return c.json({ message: `Đã tạo nhân viên${refCode ? ` (mã giới thiệu ${refCode})` : ""} và gửi email đặt mật khẩu tới ${email}` });
+    const code = refCode ? ` (mã giới thiệu ${refCode})` : "";
+    return c.json({
+      message: email
+        ? `Đã tạo nhân viên${code} và gửi email đặt mật khẩu tới ${email}`
+        : `Đã tạo nhân viên${code}. Nhân viên vào trang đăng nhập, bấm "Lần đầu / Quên mật khẩu?" để nhận mã qua Zalo số ${row.phone}`,
+    });
   })
   .patch("/:id", staffParam, valid("json", updateStaffSchema), async (c) => {
     const me = c.get("staff");

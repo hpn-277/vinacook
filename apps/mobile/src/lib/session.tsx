@@ -16,8 +16,9 @@ function save(next: Session | null) {
   void (next ? SecureStore.setItemAsync(KEY, JSON.stringify(next)) : SecureStore.deleteItemAsync(KEY));
 }
 
-async function post(path: string, body: unknown): Promise<Session> {
-  const res = await fetch(`${API_URL}/api/v1/auth/${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+async function post(path: string, body: unknown, bearer?: string): Promise<Session> {
+  const headers: Record<string, string> = { "content-type": "application/json", ...(bearer && { authorization: `Bearer ${bearer}` }) };
+  const res = await fetch(`${API_URL}/api/v1/auth/${path}`, { method: "POST", headers, body: JSON.stringify(body) });
   const json = (await res.json().catch(() => ({}))) as Session & { error?: string };
   if (!res.ok) throw new Error(json.error ?? "Có lỗi xảy ra, vui lòng thử lại");
   return json;
@@ -25,6 +26,22 @@ async function post(path: string, body: unknown): Promise<Session> {
 
 export async function signIn(email: string, password: string) {
   save(await post("session", { email: email.trim(), password }));
+}
+
+/** Step 1 of first sign-in / forgotten password: a 6-digit code to the phone's Zalo. Resolves with the API's message. */
+export async function sendCode(phone: string): Promise<string> {
+  return ((await post("otp/send", { phone: phone.trim() })) as unknown as { message: string }).message;
+}
+
+/** Step 2: the code gives a session, held back until step 3 has set the new password. */
+export function verifyCode(phone: string, token: string): Promise<Session> {
+  return post("otp/session", { phone: phone.trim(), token: token.trim() });
+}
+
+/** Step 3: choose the password, then sign in with the session from step 2. */
+export async function setPassword(session: Session, password: string, confirm: string) {
+  await post("password", { password, confirm }, session.access_token);
+  save(session);
 }
 
 export function signOut() {

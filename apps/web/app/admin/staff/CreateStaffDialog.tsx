@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import type { StaffRole } from "@noodle/core/staff";
 
-/** "Thêm nhân viên" button and its pop-up; the pop-up closes once the account is created and the email sent. */
+/** "Thêm nhân viên" button and its pop-up; the pop-up closes once the account is created. */
 export function CreateStaffDialog({ roles, factories }: { roles: [StaffRole, string][]; factories: { id: number; name: string }[] }) {
   const [open, setOpen] = useState(false);
   const [role, setRole] = useState<StaffRole>("driver");
@@ -31,13 +31,13 @@ export function CreateStaffDialog({ roles, factories }: { roles: [StaffRole, str
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Thêm nhân viên</DialogTitle>
-          <DialogDescription>Nhân viên nhận email để tự đặt mật khẩu.</DialogDescription>
+          <DialogDescription>Nhập email hoặc số điện thoại (hoặc cả hai). Có email: nhân viên nhận link đặt mật khẩu. Chỉ có số: nhân viên tự lấy mã qua Zalo ở trang đăng nhập.</DialogDescription>
         </DialogHeader>
         <ActionForm action="createStaff" onSuccess={() => setOpen(false)}>
           <FieldGroup>
             <Field>
-              <FieldLabel htmlFor="staff-email">Email đăng nhập</FieldLabel>
-              <Input id="staff-email" name="email" type="email" required autoComplete="off" />
+              <FieldLabel htmlFor="staff-email">Email (không bắt buộc)</FieldLabel>
+              <Input id="staff-email" name="email" type="email" autoComplete="off" />
             </Field>
             <Field>
               <FieldLabel htmlFor="staff-role">Vai trò</FieldLabel>
@@ -54,7 +54,7 @@ export function CreateStaffDialog({ roles, factories }: { roles: [StaffRole, str
               <Input id="staff-name" name="name" required />
             </Field>
             <Field>
-              <FieldLabel htmlFor="staff-phone">Số điện thoại</FieldLabel>
+              <FieldLabel htmlFor="staff-phone">Số điện thoại (số đang dùng Zalo)</FieldLabel>
               <Input id="staff-phone" name="phone" type="tel" inputMode="tel" />
             </Field>
             {role === "sale" && (
@@ -79,7 +79,7 @@ export function CreateStaffDialog({ roles, factories }: { roles: [StaffRole, str
                 </NativeSelect>
               </Field>
             )}
-            <Button type="submit">Tạo tài khoản và gửi email</Button>
+            <Button type="submit">Tạo tài khoản</Button>
           </FieldGroup>
         </ActionForm>
       </DialogContent>

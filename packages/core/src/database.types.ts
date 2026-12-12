@@ -229,6 +229,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"otp_sends": {
+                  Row: {
+                    "auth_user_id": string,"id": number,"sent_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auth_user_id": string,"id"?: never,"sent_at"?: string
+                  }
+                  Update: {
+                    "auth_user_id"?: string,"id"?: never,"sent_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"payment_events": {
                   Row: {
                     "action": Database["public"]['Enums']["payment_action"],"amount": number,"created_at": string,"id": number,"note": string | null,"order_id": number,"staff_id": number
@@ -421,6 +435,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"zalo_tokens": {
+                  Row: {
+                    "access_token": string,"expires_at": string,"id": number,"refresh_token": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "access_token": string,"expires_at": string,"id"?: number,"refresh_token": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "access_token"?: string,"expires_at"?: string,"id"?: number,"refresh_token"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 }
           }
           Views: {
@@ -430,11 +458,17 @@ isOneToOne: false
             "advance_factory_jobs":
 { Args: { "p_date": string,"p_factory_id": number,"p_from": Database["public"]['Enums']["job_status"],"p_to": Database["public"]['Enums']["job_status"] }; Returns: number
                            },
+"auth_phone":
+{ Args: { "p": string }; Returns: string
+                           },
 "book_external_shipment":
 { Args: { "p_carrier": Database["public"]['Enums']["ship_carrier"],"p_carrier_label": string,"p_carrier_other"?: string,"p_fee": number,"p_note"?: string,"p_order_id": number,"p_photo_path": string,"p_shipper_name"?: string,"p_shipper_phone"?: string,"p_staff_id": number }; Returns: number
                            },
 "check_ship_access":
 { Args: { "p_order_id": number,"p_staff_id": number }; Returns: undefined
+                           },
+"claim_otp_send":
+{ Args: { "p_limit": number,"p_user": string }; Returns: boolean
                            },
 "close_production_day":
 { Args: { "p_date": string }; Returns: undefined
