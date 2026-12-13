@@ -102,7 +102,8 @@ export const mutations = {
   },
 
   createStaff: (fd: FormData) => api.staff.$post({ json: { email: text(fd, "email"), ...staffFields(fd) } }),
-  updateStaff: (fd: FormData) => api.staff[":id"].$patch({ param: param(fd, "id"), json: { active: checked(fd, "active"), ...staffFields(fd) } }),
+  updateStaff: (fd: FormData) => api.staff[":id"].$patch({ param: param(fd, "id"), json: staffFields(fd) }),
+  removeStaff: (fd: FormData) => api.staff[":id"].remove.$post({ param: param(fd, "id") }),
   sendPasswordLink: (fd: FormData) => api.staff[":id"]["password-link"].$post({ param: param(fd, "id") }),
 
   departOrders: (fd: FormData) => api.driver.orders.depart.$post({ json: { order_ids: ids(fd, "order_id") } }),

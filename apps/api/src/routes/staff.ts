@@ -24,7 +24,7 @@ function byRole<T extends { role: string; commission_pct: number | null; factory
 const newStaffSchema = z
   .object({ email: z.literal("").or(z.email("Email không hợp lệ")).or(z.string().regex(/^[^\s@]+@[^\s@]+$/, "Email không hợp lệ")), ...roleFields })
   .refine((s) => s.email || s.phone, "Nhập email hoặc số điện thoại");
-const updateStaffSchema = z.object({ active: z.boolean(), ...roleFields });
+const updateStaffSchema = z.object(roleFields);
 const staffParam = valid("param", z.object({ id }));
 
 /** A sale keeps its code or draws the next one from the database sequence (never reused); anyone else has none. */
@@ -68,7 +68,6 @@ export const staff = new Hono()
     const row = byRole(c.req.valid("json"));
     const target = unwrap(await db().from("staff").select("role, ref_code").eq("id", staffId).single());
     if (target.role === "admin" && staffId !== me.id) throw new DomainError("Không thể sửa tài khoản quản trị khác");
-    if (staffId === me.id && !row.active) throw new DomainError("Không thể tự khóa tài khoản của mình");
     if (staffId === me.id && row.role !== target.role) throw new DomainError("Không thể tự đổi vai trò của mình");
     if (target.role === "driver" && row.role !== "driver") {
       const { count } = await db().from("orders").select("id", { count: "exact", head: true }).eq("driver_id", staffId).in("status", ["assigned", "out_for_delivery"]);
@@ -77,6 +76,24 @@ export const staff = new Hono()
     const refCode = await refCodeFor(row.role, target.ref_code);
     check(await db().from("staff").update({ ...row, ref_code: refCode }).eq("id", staffId));
     return c.json({ message: refCode && refCode !== target.ref_code ? `Đã lưu, mã giới thiệu mới ${refCode}` : "Đã lưu" });
+  })
+  /**
+   * Removes an employee from the list and blocks their login. The row stays (deactivated) so past orders, commission
+   * and reports keep their names; the phone is freed for a new account.
+   */
+  .post("/:id/remove", staffParam, async (c) => {
+    const me = c.get("staff");
+    const { id: staffId } = c.req.valid("param");
+    const target = unwrap(await db().from("staff").select("name, role").eq("id", staffId).eq("active", true).single());
+    if (staffId === me.id) throw new DomainError("Không thể tự xoá tài khoản của mình");
+    if (target.role === "admin") throw new DomainError("Không thể xoá tài khoản quản trị");
+    if (target.role === "driver") {
+      const { count } = await db().from("orders").select("id", { count: "exact", head: true }).eq("driver_id", staffId).in("status", ["assigned", "out_for_delivery"]);
+      if (count) throw new DomainError(`Tài xế còn ${count} đơn chưa giao xong; hủy phân công hoặc giao xong trước khi xoá`);
+    }
+    check(await db().from("staff").update({ active: false, phone: null }).eq("id", staffId));
+    check(await db().from("admin_events").insert({ staff_id: me.id, action: "remove_staff", detail: { staff_id: staffId, name: target.name } }));
+    return c.json({ message: `Đã xoá nhân viên ${target.name}` });
   })
   /** For staff who lost or never used their invite: emails a fresh link to choose a password. */
   .post("/:id/password-link", staffParam, async (c) => {

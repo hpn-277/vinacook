@@ -29,7 +29,7 @@ export default async function StaffPage({ searchParams }: PageProps<"/admin/staf
   const raw = (await searchParams).role;
   const role = ROLES.find((r) => r === raw);
   const [staff, factories, users] = await Promise.all([
-    db().from("staff").select("*, factories(name)").order("role").order("id").then(unwrap),
+    db().from("staff").select("*, factories(name)").eq("active", true).order("role").order("id").then(unwrap),
     db().from("factories").select("id, name").eq("active", true).order("id").then(unwrap),
     db().auth.admin.listUsers({ perPage: 1000 }),
   ]);
@@ -84,7 +84,7 @@ export default async function StaffPage({ searchParams }: PageProps<"/admin/staf
               {shown.map((s) => {
                 const account = login.get(s.auth_user_id);
                 return (
-                  <TableRow key={s.id} className={s.active ? undefined : "opacity-60"} data-staff={s.name}>
+                  <TableRow key={s.id} data-staff={s.name}>
                     <TableCell>
                       <div className="flex items-center gap-2 font-medium">
                         {admin && detailHref(s) ? (
@@ -94,7 +94,6 @@ export default async function StaffPage({ searchParams }: PageProps<"/admin/staf
                         ) : (
                           s.name
                         )}
-                        {!s.active && <Badge variant="outline">Đã khóa</Badge>}
                       </div>
                       <div className="text-xs text-muted-foreground">
                         {ROLE_LABEL[s.role]}
@@ -110,7 +109,7 @@ export default async function StaffPage({ searchParams }: PageProps<"/admin/staf
                             Chưa đăng nhập
                           </Badge>
                         )}
-                        {admin && account?.email && s.active && (
+                        {admin && account?.email && (
                           <ActionForm action="sendPasswordLink" confirm={`Gửi link đặt mật khẩu tới ${account.email}?`}>
                             <input type="hidden" name="id" value={s.id} />
                             <Button variant="link" size="xs" className="h-auto px-0">
@@ -123,7 +122,17 @@ export default async function StaffPage({ searchParams }: PageProps<"/admin/staf
                     <TableCell className="tabular-nums">{s.phone ?? "—"}</TableCell>
                     {hasSales && <TableCell className="tabular-nums">{s.role === "sale" ? `${s.commission_pct ?? 0}%` : ""}</TableCell>}
                     <TableCell className="text-right">
-                      {admin && (s.role !== "admin" || s.id === me.id) && <EditStaffDialog staff={s} roles={roles} factories={factories} email={account?.email} isSelf={s.id === me.id} />}
+                      <div className="flex justify-end gap-1">
+                        {admin && (s.role !== "admin" || s.id === me.id) && <EditStaffDialog staff={s} roles={roles} factories={factories} email={account?.email} isSelf={s.id === me.id} />}
+                        {admin && s.role !== "admin" && s.id !== me.id && (
+                          <ActionForm action="removeStaff" confirm={`Xoá nhân viên ${s.name}? Người này sẽ không đăng nhập được nữa. Đơn hàng và báo cáo cũ vẫn giữ tên.`}>
+                            <input type="hidden" name="id" value={s.id} />
+                            <Button variant="ghost" size="sm" className="text-destructive">
+                              Xoá
+                            </Button>
+                          </ActionForm>
+                        )}
+                      </div>
                     </TableCell>
                   </TableRow>
                 );

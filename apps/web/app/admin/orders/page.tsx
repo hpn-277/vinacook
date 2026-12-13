@@ -18,7 +18,7 @@ import { db } from "@noodle/core/db";
 import { can } from "@noodle/core/permissions";
 import { ORDER_STATUS_LABEL, ORDER_STATUSES, type OrderStatus } from "@noodle/core/domain/status";
 import { productionDateFor } from "@noodle/core/domain/delivery-date";
-import { addDays, formatDate, formatMonth, parseIsoDate } from "@noodle/core/domain/time";
+import { addDays, formatDate, parseIsoDate } from "@noodle/core/domain/time";
 import { today } from "@noodle/core/period";
 
 export default async function AdminOrdersPage({ searchParams }: PageProps<"/admin/orders">) {
@@ -52,16 +52,13 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
   return (
     <>
       <PageTitle>
-        Đơn hàng đặt ngày {formatDate(date)}
-        {rel(date)}
+        Xử lý ngày {formatDate(handleOn)}
+        {rel(handleOn)}
       </PageTitle>
       <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-        <Link href={`/admin?month=${date.slice(0, 7)}`} className="text-muted-foreground hover:text-foreground">
-          ‹ Tổng quan tháng {formatMonth(date.slice(0, 7))}
-        </Link>
-        <span data-testid="day-delivery">
-          Cần xử lý ngày <b>{formatDate(handleOn)}</b>
-          {rel(handleOn)}: nhận hàng từ xưởng và giao cho tài xế
+        <span className="text-muted-foreground" data-testid="day-delivery">
+          Đơn đặt ngày {formatDate(date)}
+          {rel(date)}
         </span>
         <AutoSubmitForm action="/admin/orders" className="ml-auto flex items-center gap-2">
           <label htmlFor="delivery-filter" className="text-muted-foreground">

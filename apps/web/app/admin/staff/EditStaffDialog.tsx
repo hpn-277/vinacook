@@ -4,7 +4,6 @@ import { Pencil } from "lucide-react";
 import { useState } from "react";
 import { ActionForm } from "@/components/ActionForm";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -112,11 +111,6 @@ export function EditStaffDialog({
             {s.role === "sale" && role !== "sale" && (
               <FieldDescription className="text-amber-700">Bỏ vai trò NVKD sẽ xóa mã giới thiệu {s.ref_code}; link giới thiệu cũ ngừng hoạt động.</FieldDescription>
             )}
-            <Field orientation="horizontal">
-              <Checkbox id={`${form}-active`} name="active" defaultChecked={s.active} />
-              <FieldLabel htmlFor={`${form}-active`}>Đang làm việc</FieldLabel>
-            </Field>
-            <FieldDescription className="-mt-2">Bỏ chọn để khóa tài khoản: nhân viên không đăng nhập được nữa.</FieldDescription>
             <Button type="submit">Lưu</Button>
           </FieldGroup>
         </ActionForm>
