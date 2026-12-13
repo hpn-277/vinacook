@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { api } from "@/lib/api";
 import type { ReorderSource } from "@noodle/core/reorder";
+import { formatDate } from "@noodle/core/domain/time";
 
 /** Fills the cart with the order's packs still on sale and opens checkout for that customer at today's prices. */
 export function ReorderButton({ source, ...props }: { source: ReorderSource } & ComponentProps<typeof Button>) {
@@ -55,7 +56,7 @@ export function LastOrderCard() {
         <div className="min-w-0 flex-1">
           <div className="font-semibold">Đặt lại đơn gần nhất</div>
           <div className="text-muted-foreground">
-            {order.code} · ngày {order.productionDate} · {order.contact.name}
+            {order.code} · ngày {formatDate(order.productionDate)} · {order.contact.name}
           </div>
           <div className="mt-1 line-clamp-2">{order.lines.map((l) => l.label).join(", ")}</div>
         </div>

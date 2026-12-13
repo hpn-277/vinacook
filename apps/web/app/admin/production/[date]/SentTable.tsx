@@ -9,6 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatKg } from "@noodle/core/domain/money";
 import { goodsReceived, type JobStatus } from "@noodle/core/domain/status";
+import { formatDate } from "@noodle/core/domain/time";
 
 export type SentGroup = {
   factory: { id: number; name: string };
@@ -78,7 +79,7 @@ export function SentTable({ groups, date, actForFactory = false }: { groups: Sen
                       </Link>
                       <div className="text-xs font-normal text-muted-foreground">Tổng {formatKg(kg)}</div>
                       {actForFactory && lines.some((l) => l.job.status === "sent") && (
-                        <ActionForm action="acceptForFactory" confirm={`Nhận sản xuất thay ${f.name} ngày ${date}?`} className="mt-2">
+                        <ActionForm action="acceptForFactory" confirm={`Nhận sản xuất thay ${f.name} ngày ${formatDate(date)}?`} className="mt-2">
                           <input type="hidden" name="date" value={date} />
                           <input type="hidden" name="factory_id" value={f.id} />
                           <Button type="submit" size="sm" variant="outline">
@@ -113,7 +114,7 @@ export function SentTable({ groups, date, actForFactory = false }: { groups: Sen
       {pending.length > 0 && (
         <ActionForm
           action="receiveFactory"
-          confirm={`Đã nhận đủ hàng ${selected.map((g) => g.factory.name).join(", ")} ngày ${date}?`}
+          confirm={`Đã nhận đủ hàng ${selected.map((g) => g.factory.name).join(", ")} ngày ${formatDate(date)}?`}
           onSuccess={() => setPicked(new Set())}
           className="flex flex-wrap items-center gap-3"
         >

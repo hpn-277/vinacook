@@ -2,7 +2,6 @@ import { MapPinIcon, PhoneIcon } from "lucide-react";
 import { dialable, formatDestination } from "@noodle/core/domain/destination";
 import type { ReactNode } from "react";
 import { ActionForm } from "@/components/ActionForm";
-import { StaffShell } from "@/components/StaffShell";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -22,7 +21,7 @@ export default async function DriverPage() {
   const { waiting, onTheRoad, delivered, toLoad, kg } = await driverBoard(me.id);
 
   return (
-    <StaffShell links={[{ href: "/driver", label: "Đơn cần giao" }]}>
+    <>
       <header className="mb-4">
         <h1 className="text-xl font-bold tracking-tight">Đơn giao của tôi</h1>
         <p className="text-sm text-muted-foreground first-letter:uppercase">{longDate.format(new Date())}</p>
@@ -128,7 +127,7 @@ export default async function DriverPage() {
           );
         })}
       </Section>
-    </StaffShell>
+    </>
   );
 }
 

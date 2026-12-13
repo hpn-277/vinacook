@@ -483,7 +483,7 @@ isOneToOne: false
                            },
 "daily_overview":
 { Args: { "p_from": string,"p_to": string }; Returns: {
-              "cancelled": number,"day": string,"kg": number,"orders": number,"paid": number,"revenue": number,"unpaid": number
+              "cancelled": number,"day": string,"delivered": number,"kg": number,"orders": number,"paid": number,"revenue": number,"unpaid": number
             }[]
                            },
 "finish_external_shipment":

@@ -11,6 +11,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea";
 import { PURCHASE_INVOICE_KIND_LABEL, PURCHASE_INVOICE_KINDS } from "@noodle/core/domain/purchase-invoice";
 import type { InvoiceableRun } from "@noodle/core/queries/purchase-invoices";
+import { formatDate } from "@noodle/core/domain/time";
 
 type Run = { factoryId: number; date: string };
 
@@ -34,7 +35,7 @@ export function InvoiceUploadDialog({ today, ...target }: { today: string } & ({
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Hoá đơn đầu vào{fixed && ` · lô ${fixed.date}`}</DialogTitle>
+          <DialogTitle>Hoá đơn đầu vào{fixed && ` · lô ${formatDate(fixed.date)}`}</DialogTitle>
           <DialogDescription>Ảnh chụp hoặc tệp PDF của hoá đơn, hoặc bảng kê 02. Lô sản xuất hoàn tất khi đã có hoá đơn và công ty đã nhận hàng.</DialogDescription>
         </DialogHeader>
         <ActionForm
@@ -58,7 +59,7 @@ export function InvoiceUploadDialog({ today, ...target }: { today: string } & ({
                   <NativeSelectOption value="">Không thuộc xưởng (nhà cung cấp khác)</NativeSelectOption>
                   {target.runs.map((r) => (
                     <NativeSelectOption key={runKey(r)} value={runKey(r)}>
-                      {r.factoryName} · lô {r.date}
+                      {r.factoryName} · lô {formatDate(r.date)}
                     </NativeSelectOption>
                   ))}
                 </NativeSelect>

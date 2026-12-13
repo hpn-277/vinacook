@@ -10,11 +10,10 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import { requireCan } from "@/lib/auth";
 import { db } from "@noodle/core/db";
 import { formatKg, formatVnd } from "@noodle/core/domain/money";
-import { localDate, parseIsoDate } from "@noodle/core/domain/time";
+import { localDate, parseIsoDate, formatDate } from "@noodle/core/domain/time";
 import { deliveredInMonth, orderKg } from "@noodle/core/driver-stats";
 import { today } from "@noodle/core/period";
 
-const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 const hm = new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const time = (iso: string | null) => (iso ? hm.format(new Date(iso)) : "—");
 
@@ -94,7 +93,7 @@ export default async function DriverMonthPage({ params, searchParams }: PageProp
                   <Fragment key={d}>
                     <TableRow className="bg-muted/50 font-medium hover:bg-muted/50" data-driver-day={d}>
                       <TableCell className="tabular-nums">
-                        {dm(d)} <span className="font-normal text-muted-foreground">· {os.length} đơn</span>
+                        {formatDate(d)} <span className="font-normal text-muted-foreground">· {os.length} đơn</span>
                       </TableCell>
                       <TableCell className="text-xs font-normal text-muted-foreground">{[...new Set(os.map(deliveryArea))].join(", ")}</TableCell>
                       <TableCell />

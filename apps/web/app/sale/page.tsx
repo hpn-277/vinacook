@@ -40,10 +40,10 @@ export default async function SaleDashboard({ searchParams }: PageProps<"/sale">
         <CardHeader className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <CardTitle>
-              <h2>{isToday ? "Đơn hàng hôm nay" : `Đơn hàng ngày ${date}`} ({live.length})</h2>
+              <h2>{isToday ? "Đơn hàng hôm nay" : `Đơn hàng ngày ${formatDate(date)}`} ({live.length})</h2>
             </CardTitle>
             <p className="text-sm text-muted-foreground" data-testid="day-summary">
-              Ngày sản xuất {date} · Giao sáng {formatDate(addDays(date, 1))} · Tổng {formatVnd(live.reduce((t, o) => t + o.total, 0))}
+              Ngày sản xuất {formatDate(date)} · Giao sáng {formatDate(addDays(date, 1))} · Tổng {formatVnd(live.reduce((t, o) => t + o.total, 0))}
               {orders.length > live.length && ` · ${orders.length - live.length} đơn đã hủy`}
             </p>
             {toReview.length > 0 && (

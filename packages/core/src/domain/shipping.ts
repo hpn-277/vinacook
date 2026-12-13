@@ -1,6 +1,5 @@
 import { z } from "zod";
 import type { Database } from "../database.types";
-import { localDate, type IsoDate } from "./time";
 
 type Enum<T extends keyof Database["public"]["Enums"]> = Database["public"]["Enums"][T];
 
@@ -91,35 +90,3 @@ export const failureFields = z
     ctx.addIssue({ code: "custom", path: ["note"], message: "Nhập lý do giao thất bại" });
     return z.NEVER;
   });
-
-export type ShipmentRow = { booked_at: string; carrier: ShipCarrier; fee: number; status: ShipStatus; fail_reason: ShipFailReason | null };
-
-export type ShipTotals = { count: number; fee: number } & Record<ShipStatus, number>;
-
-const emptyTotals = (): ShipTotals => ({ count: 0, fee: 0, booked: 0, delivered: 0, failed: 0 });
-
-function add(t: ShipTotals, r: ShipmentRow) {
-  t.count += 1;
-  t.fee += r.fee;
-  t[r.status] += 1;
-}
-
-/**
- * Daily and monthly cost of outside carriers. A booking counts on the local day it was booked, whatever happened next:
- * a failed delivery still cost its fee.
- */
-export function shippingReport(rows: readonly ShipmentRow[]) {
-  const total = emptyTotals();
-  const days = new Map<IsoDate, ShipTotals>();
-  const carriers = Object.fromEntries(SHIP_CARRIERS.map((c) => [c, emptyTotals()])) as Record<ShipCarrier, ShipTotals>;
-  const failReasons = Object.fromEntries(SHIP_FAIL_REASONS.map((r) => [r, 0])) as Record<ShipFailReason, number>;
-  for (const r of rows) {
-    const day = localDate(new Date(r.booked_at));
-    if (!days.has(day)) days.set(day, emptyTotals());
-    add(total, r);
-    add(days.get(day)!, r);
-    add(carriers[r.carrier], r);
-    if (r.fail_reason) failReasons[r.fail_reason] += 1;
-  }
-  return { total, days, carriers, failReasons };
-}

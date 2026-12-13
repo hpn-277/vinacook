@@ -32,8 +32,6 @@ export type OrderDetailOrder = {
   invoice_tax_id: string | null;
   invoice_address: string | null;
   invoice_email: string | null;
-  bl_no: string | null;
-  loading_port: string | null;
   note: string | null;
   fail_reason: string | null;
   return_reason: string | null;
@@ -92,7 +90,7 @@ export type OrderDetailOrder = {
 };
 
 // The head mirrors apps/web/components/AdminOrderCard's ADMIN_ORDER_SELECT, which the manager's order actions read.
-const DETAIL_SELECT = `id, code, status, review_note, payment_status, total, discount_pct, ship_charge, phone, country, region, district, postcode, address, company, invoice_company, invoice_tax_id, invoice_address, invoice_email, bl_no, loading_port, note, fail_reason, return_reason, returner:staff!orders_returned_by_fkey(name), departed_at, production_date, delivery_date, cancelled_by, cancelled_at, canceller:staff!orders_cancelled_by_staff_id_fkey(name), created_at, customers(name, discount_pct), sale:staff!orders_sale_id_fkey(name), driver:staff!orders_driver_id_fkey(id, name), order_items(id, pack_name, pack_qty, qty_kg, price_per_kg, line_total, products(name)),
+const DETAIL_SELECT = `id, code, status, review_note, payment_status, total, discount_pct, ship_charge, phone, country, region, district, postcode, address, company, invoice_company, invoice_tax_id, invoice_address, invoice_email, note, fail_reason, return_reason, returner:staff!orders_returned_by_fkey(name), departed_at, production_date, delivery_date, cancelled_by, cancelled_at, canceller:staff!orders_cancelled_by_staff_id_fkey(name), created_at, customers(name, discount_pct), sale:staff!orders_sale_id_fkey(name), driver:staff!orders_driver_id_fkey(id, name), order_items(id, pack_name, pack_qty, qty_kg, price_per_kg, line_total, products(name)),
   created_by, delivered_at, delivery_photo_path, ship_carrier, sale_id, reviewer:staff!orders_reviewed_by_fkey(name),
   creator:staff!orders_created_by_staff_id_fkey(name),
   driver_contact:staff!orders_driver_id_fkey(phone),
@@ -120,9 +118,7 @@ export async function orderDetail(code: string, viewer: OrderViewer) {
   const order = data as unknown as OrderDetailOrder;
 
   const productIds = [...new Set(order.items.map((i) => i.product_id))];
-  let historyQuery = order.customer ? db().from("orders").select("code, production_date, status, total, ship_charge, payment_status").eq("customer_id", order.customer.id) : null;
-  if (historyQuery && viewer.role === "sale") historyQuery = historyQuery.eq("sale_id", viewer.saleId);
-  const [day, jobs, history] = await Promise.all([
+  const [day, jobs] = await Promise.all([
     db().from("production_days").select("status, closed_at").eq("date", order.production_date).maybeSingle(),
     db()
       .from("production_jobs")
@@ -131,7 +127,6 @@ export async function orderDetail(code: string, viewer: OrderViewer) {
       .in("product_id", productIds)
       .order("id")
       .then(unwrap),
-    historyQuery ? historyQuery.order("production_date", { ascending: false }).limit(10).then(unwrap) : Promise.resolve([]),
   ]);
 
   const owner = order.customer?.owner;
@@ -177,7 +172,6 @@ export async function orderDetail(code: string, viewer: OrderViewer) {
     commission: order.sale && owner?.commission_pct != null && order.status === "delivered" ? Math.round((order.total * owner.commission_pct) / 100) : null,
     timeline,
     jobs: viewer.role === "sale" ? [] : jobs,
-    history,
   };
 }
 

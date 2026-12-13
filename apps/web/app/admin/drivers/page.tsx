@@ -8,6 +8,7 @@ import { formatKg, formatVnd } from "@noodle/core/domain/money";
 import { today } from "@noodle/core/period";
 import { driverOutputReport } from "@noodle/core/queries/reports";
 import { ReportPeriodPicker } from "./ReportPeriodPicker";
+import { formatDate, formatMonth } from "@noodle/core/domain/time";
 
 export default async function DriverOutputPage({ searchParams }: PageProps<"/admin/drivers">) {
   await requireCan("reports.view");
@@ -23,7 +24,7 @@ export default async function DriverOutputPage({ searchParams }: PageProps<"/adm
 
   return (
     <>
-      <PageTitle>Sản lượng tài xế {period.kind === "month" ? `tháng ${period.month}` : `ngày ${period.date}`}</PageTitle>
+      <PageTitle>Sản lượng tài xế {period.kind === "month" ? `tháng ${formatMonth(period.month)}` : `ngày ${formatDate(period.date)}`}</PageTitle>
       <ReportPeriodPicker action="/admin/drivers" period={period} />
       <Card size="sm">
         <CardContent>

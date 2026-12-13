@@ -5,7 +5,6 @@ import { ActionForm } from "@/components/ActionForm";
 import { OrderActions, PaymentLabel, Returned } from "@/components/AdminOrderCard";
 import { ExternalShip } from "@/components/ExternalShip";
 import { EditContact } from "@/components/EditContact";
-import { ShippingInfo } from "@/components/ShippingInfo";
 import { dialable, formatDestination } from "@noodle/core/domain/destination";
 import { invoiceLabel } from "@noodle/core/domain/invoice";
 import { PaymentPanel } from "@/components/PaymentPanel";
@@ -69,10 +68,9 @@ export async function OrderDetail({
 }) {
   const office = viewer.role !== "sale";
   const edit = can(viewer.role, "orders.edit");
-  const base = office ? "/admin/orders" : "/sale/orders";
   const detail = await orderDetail(code, viewer);
   if (!detail) notFound();
-  const { order, invoice, creatorLabel, customerSince, photo, shipments, kg, commission, timeline, jobs, history } = detail;
+  const { order, invoice, creatorLabel, customerSince, photo, shipments, kg, commission, timeline, jobs } = detail;
   const moves = office ? orderMoves(viewer.role, order.status) : [];
   const goods = order.items.reduce((sum, i) => sum + i.line_total, 0);
   const owner = order.customer?.owner;
@@ -85,7 +83,7 @@ export async function OrderDetail({
         href={office ? `/admin/orders?date=${order.production_date}` : "/sale"}
         className="mb-3 inline-block text-sm text-muted-foreground hover:text-foreground"
       >
-        {office ? `‹ Đơn hàng ngày ${order.production_date}` : "‹ Tổng quan"}
+        {office ? `‹ Đơn hàng ngày ${formatDate(order.production_date)}` : "‹ Tổng quan"}
       </Link>
       <div
         className="mb-4 flex flex-wrap items-center gap-2"
@@ -272,7 +270,6 @@ export async function OrderDetail({
 
       <div className="mt-4 grid gap-4">
         {office && <PaymentPanel order={order} settle={can(viewer.role, "payments.settle")} />}
-        {office && <ShippingInfo order={order} editable={edit} />}
         <Section title="Hàng hóa & giá">
           <Table>
             <TableHeader>
@@ -374,7 +371,7 @@ export async function OrderDetail({
           </Section>
 
           {office && (
-            <Section title={`Hàng đặt xưởng ngày ${order.production_date}`}>
+            <Section title={`Hàng đặt xưởng ngày ${formatDate(order.production_date)}`}>
               {jobs.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
                   Chưa gửi đơn cho xưởng ngày này.
@@ -406,41 +403,6 @@ export async function OrderDetail({
           )}
         </div>
 
-        <Section title="Đơn khác của khách này">
-          <Table>
-            <TableBody>
-              {history.map((h) => (
-                <TableRow
-                  key={h.code}
-                  className={h.code === order.code ? "bg-muted/60" : undefined}
-                >
-                  <TableCell>
-                    {h.code === order.code ? (
-                      <b>{h.code}</b>
-                    ) : (
-                      <Link
-                        href={`${base}/${h.code}`}
-                        className="text-primary hover:underline"
-                      >
-                        {h.code}
-                      </Link>
-                    )}
-                  </TableCell>
-                  <TableCell>{h.production_date}</TableCell>
-                  <TableCell>
-                    <OrderBadge status={h.status} />
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatVnd(amountDue(h))}
-                  </TableCell>
-                  <TableCell className="text-xs text-muted-foreground">
-                    {h.payment_status === "paid" ? "Đã trả" : "Chưa trả"}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Section>
       </div>
     </>
   );

@@ -57,7 +57,7 @@ export default function SaleOrderDetail() {
         <Muted>‹ Tổng quan</Muted>
       </Pressable>
       <Loaded query={q}>
-        {({ order, invoice, creatorLabel, customerSince, photo, kg, commission, timeline, history }) => {
+        {({ order, invoice, creatorLabel, customerSince, photo, kg, commission, timeline }) => {
           const owner = order.customer?.owner;
           return (
             <>
@@ -176,29 +176,6 @@ export default function SaleOrderDetail() {
                 ))}
               </Card>
 
-              <Card>
-                <Heading>Đơn khác của khách này</Heading>
-                {history.map((h) => (
-                  <Pressable
-                    key={h.code}
-                    testID={`history-${h.code}`}
-                    disabled={h.code === order.code}
-                    accessibilityRole="link"
-                    onPress={() => router.push(`/sale/orders/${h.code}`)}
-                    style={{ gap: 4, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 6, backgroundColor: h.code === order.code ? colors.muted : undefined }}
-                  >
-                    <Row style={{ justifyContent: "space-between" }}>
-                      <Body style={{ fontWeight: "700", color: h.code === order.code ? colors.foreground : colors.primary }}>{h.code}</Body>
-                      <Body>{formatVnd(amountDue(h))}</Body>
-                    </Row>
-                    <Row>
-                      <Muted>{h.production_date}</Muted>
-                      <OrderBadge status={h.status} />
-                      <Muted>{h.payment_status === "paid" ? "Đã trả" : "Chưa trả"}</Muted>
-                    </Row>
-                  </Pressable>
-                ))}
-              </Card>
             </>
           );
         }}

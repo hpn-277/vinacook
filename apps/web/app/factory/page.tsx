@@ -14,6 +14,7 @@ import { today } from "@noodle/core/period";
 import { factoryDays } from "@noodle/core/queries/factory";
 import type { ProductionRun, RunLine } from "@noodle/core/queries/production-runs";
 import { DeliverDialog } from "./DeliverDialog";
+import { formatDate } from "@noodle/core/domain/time";
 
 const STATUS_NOTE: Partial<Record<ProductionRun["status"], string>> = {
   shipping: "Đã báo giao hàng. Chờ công ty nhận hàng.",
@@ -26,7 +27,7 @@ function RunSteps({ run }: { run: ProductionRun }) {
   return (
     <div className="mt-3 space-y-3 border-t pt-3">
       {run.status === "sent" && (
-        <ActionForm action="acceptFactoryDay" confirm={`Nhận sản xuất ngày ${run.date}?`}>
+        <ActionForm action="acceptFactoryDay" confirm={`Nhận sản xuất ngày ${formatDate(run.date)}?`}>
           <input type="hidden" name="date" value={run.date} />
           <Button className="h-12 w-full text-base font-bold sm:w-auto" data-testid={`factory-accept-${run.date}`}>
             {FACTORY_JOB_STEP.sent.label}
@@ -98,7 +99,7 @@ export default async function FactoryPage() {
             <CardHeader>
               <CardTitle>
                 <h2 className="flex flex-wrap items-center gap-2">
-                  {d.label} <span className="font-normal text-muted-foreground">· {d.date}</span>
+                  {d.label} <span className="font-normal text-muted-foreground">· {formatDate(d.date)}</span>
                   {run ? <JobBadge status={run.status} /> : isClosed ? <Badge variant="secondary">Đã gửi</Badge> : <Badge variant="outline">Dự kiến (chưa gửi)</Badge>}
                 </h2>
               </CardTitle>

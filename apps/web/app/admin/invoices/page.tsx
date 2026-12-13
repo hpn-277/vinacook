@@ -13,11 +13,10 @@ import { unwrap } from "@noodle/core/action";
 import { db } from "@noodle/core/db";
 import { formatVnd } from "@noodle/core/domain/money";
 import { canDeleteInvoice, invoiceLedger, parseInvoiceFilter, PURCHASE_INVOICE_KIND_LABEL, PURCHASE_INVOICE_KINDS } from "@noodle/core/domain/purchase-invoice";
-import { addDays, type IsoDate } from "@noodle/core/domain/time";
+import { addDays, type IsoDate, formatDate } from "@noodle/core/domain/time";
 import { today } from "@noodle/core/period";
 import { invoiceableRuns, purchaseInvoicesInMonth } from "@noodle/core/queries/purchase-invoices";
 
-const dmy = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 
 /** How far back the upload form offers production runs to link; older runs take their invoice on the factory's page. */
 const RUN_WINDOW_DAYS = 45;
@@ -117,13 +116,13 @@ export default async function PurchaseInvoicesPage({ searchParams }: PageProps<"
                   <span className="font-semibold tabular-nums">{i.amount != null ? formatVnd(i.amount) : "—"}</span>
                 </div>
                 <p className="text-muted-foreground">
-                  {dmy(i.invoiceDate)} ·{" "}
+                  {formatDate(i.invoiceDate)} ·{" "}
                   {i.factoryId == null ? (
                     "Không thuộc xưởng"
                   ) : (
                     <Link href={`/admin/factories/${i.factoryId}${i.productionDate ? `?month=${i.productionDate.slice(0, 7)}` : ""}`} className="hover:underline">
                       {i.factoryName}
-                      {i.productionDate && ` · lô ${dmy(i.productionDate)}`}
+                      {i.productionDate && ` · lô ${formatDate(i.productionDate)}`}
                     </Link>
                   )}
                 </p>

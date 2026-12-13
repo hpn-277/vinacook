@@ -18,15 +18,18 @@ import { db } from "@noodle/core/db";
 import { can } from "@noodle/core/permissions";
 import { ORDER_STATUS_LABEL, ORDER_STATUSES, type OrderStatus } from "@noodle/core/domain/status";
 import { productionDateFor } from "@noodle/core/domain/delivery-date";
-import { addDays, formatDate, parseIsoDate } from "@noodle/core/domain/time";
+import { addDays, formatDate, formatMonth, parseIsoDate } from "@noodle/core/domain/time";
 import { today } from "@noodle/core/period";
 
 export default async function AdminOrdersPage({ searchParams }: PageProps<"/admin/orders">) {
   const me = await requireCan("orders.view");
   const sp = await searchParams;
-  // A production day's orders all leave the warehouse the next morning, so a delivery date picks the day before.
+  // `date` is the day the orders were placed (production date). They are handled the next day: goods come back from
+  // the factory and go out with drivers. With no date, show the orders to handle today, i.e. yesterday's.
   const delivery = parseIsoDate(typeof sp.delivery === "string" ? sp.delivery : null);
-  const date = parseIsoDate(typeof sp.date === "string" ? sp.date : null) ?? (delivery ? productionDateFor(delivery) : today());
+  const date = parseIsoDate(typeof sp.date === "string" ? sp.date : null) ?? productionDateFor(delivery ?? today());
+  const handleOn = addDays(date, 1);
+  const rel = (d: string) => (d === today() ? " (hôm nay)" : d === addDays(today(), -1) ? " (hôm qua)" : d === addDays(today(), 1) ? " (ngày mai)" : "");
 
   const [orders, day, drivers] = await Promise.all([
     db().from("orders").select(ADMIN_ORDER_SELECT).eq("production_date", date).order("created_at", { ascending: false }).order("id", { ascending: false }).order("id", { referencedTable: "order_items" }).then(unwrap) as Promise<AdminOrder[]>,
@@ -48,17 +51,23 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
 
   return (
     <>
-      <PageTitle>Đơn hàng ngày {date}</PageTitle>
+      <PageTitle>
+        Đơn hàng đặt ngày {formatDate(date)}
+        {rel(date)}
+      </PageTitle>
       <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
         <Link href={`/admin?month=${date.slice(0, 7)}`} className="text-muted-foreground hover:text-foreground">
-          ‹ Tổng quan tháng {date.slice(0, 7)}
+          ‹ Tổng quan tháng {formatMonth(date.slice(0, 7))}
         </Link>
-        <span data-testid="day-delivery">Giao sáng {formatDate(addDays(date, 1))}</span>
+        <span data-testid="day-delivery">
+          Cần xử lý ngày <b>{formatDate(handleOn)}</b>
+          {rel(handleOn)}: nhận hàng từ xưởng và giao cho tài xế
+        </span>
         <AutoSubmitForm action="/admin/orders" className="ml-auto flex items-center gap-2">
           <label htmlFor="delivery-filter" className="text-muted-foreground">
-            Xem theo ngày giao
+            Ngày xử lý
           </label>
-          <Input id="delivery-filter" name="delivery" type="date" defaultValue={addDays(date, 1)} className="h-8 w-auto" />
+          <Input id="delivery-filter" name="delivery" type="date" defaultValue={handleOn} className="h-8 w-auto" />
         </AutoSubmitForm>
       </div>
       <div className="mb-3 flex flex-wrap gap-2">
@@ -87,7 +96,7 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
             (dispatched === 0 ? (
               <ActionForm
                 action="reopenDay"
-                confirm={`Rút lại đơn đã gửi xưởng ngày ${date}? ${reopenable} đơn sẽ quay về "Chờ xử lý".`}
+                confirm={`Rút lại đơn đã gửi xưởng ngày ${formatDate(date)}? ${reopenable} đơn sẽ quay về "Chờ xử lý".`}
               >
                 <input type="hidden" name="date" value={date} />
                 <Button variant="outline">Rút lại đơn xưởng</Button>

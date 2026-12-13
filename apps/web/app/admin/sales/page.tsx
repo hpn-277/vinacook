@@ -8,6 +8,7 @@ import { requireCan } from "@/lib/auth";
 import { formatVnd } from "@noodle/core/domain/money";
 import { saleKpiReport } from "@noodle/core/queries/reports";
 import { monthParam } from "@noodle/core/queries/sale";
+import { formatMonth } from "@noodle/core/domain/time";
 
 export default async function SaleKpiPage({ searchParams }: PageProps<"/admin/sales">) {
   await requireCan("reports.view");
@@ -17,7 +18,7 @@ export default async function SaleKpiPage({ searchParams }: PageProps<"/admin/sa
 
   return (
     <>
-      <PageTitle>KPI NVKD tháng {month}</PageTitle>
+      <PageTitle>KPI NVKD tháng {formatMonth(month)}</PageTitle>
       <AutoSubmitForm action="/admin/sales" className="mb-4">
         <Input type="month" name="month" defaultValue={month} aria-label="Chọn tháng" className="w-auto" />
       </AutoSubmitForm>

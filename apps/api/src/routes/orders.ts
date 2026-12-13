@@ -85,15 +85,4 @@ export const orders = new Hono()
       check(await db().from("admin_events").insert({ staff_id: me.id, action: "edit_contact", detail: { code: order.code, before, after } }));
       return c.json({ message: "Đã lưu" });
     },
-  )
-  /** B/L number and port/airport of loading, once the admin has booked the shipment. Blank clears. */
-  .patch(
-    "/:id/shipping",
-    orderParam,
-    valid("json", z.object({ bl_no: z.string().trim().max(100), loading_port: z.string().trim().max(200) })),
-    async (c) => {
-      const { bl_no, loading_port } = c.req.valid("json");
-      check(await db().from("orders").update({ bl_no: bl_no || null, loading_port: loading_port || null }).eq("id", c.req.valid("param").id));
-      return c.json({ message: "Đã lưu thông tin vận chuyển" });
-    },
   );

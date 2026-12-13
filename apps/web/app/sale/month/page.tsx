@@ -1,14 +1,16 @@
 import Link from "next/link";
+import { Fragment } from "react";
 import { AutoSubmitForm } from "@/components/AutoSubmitForm";
 import { PageTitle } from "@/components/page-title";
-import { SaleMonthReport } from "@/components/SaleMonthReport";
+import { OrderBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireRole } from "@/lib/auth";
-import { formatKg, formatVnd } from "@noodle/core/domain/money";
-import { monthParam, saleMonthDays } from "@noodle/core/queries/sale";
+import { formatVnd } from "@noodle/core/domain/money";
+import { formatDate, formatMonth, type IsoDate } from "@noodle/core/domain/time";
+import { monthParam, saleMonthOrders } from "@noodle/core/queries/sale";
 
 function shiftMonth(month: string, by: number) {
   const [y, m] = month.split("-").map(Number);
@@ -16,16 +18,20 @@ function shiftMonth(month: string, by: number) {
   return d.toISOString().slice(0, 7);
 }
 
-/** The sale's month at a glance: how many orders each production day had (click to open that day), then commission. */
+/** Every order of the sale's month by production day; commission counts only delivered orders. */
 export default async function SaleMonthPage({ searchParams }: PageProps<"/sale/month">) {
   const me = await requireRole("sale");
   const month = monthParam((await searchParams).month);
-  const days = await saleMonthDays(me.id, month);
-  const total = (k: "orders" | "cancelled" | "kg" | "revenue" | "unpaid") => days.reduce((s, d) => s + d[k], 0);
+  const orders = await saleMonthOrders(me.id, month);
+  const pct = me.commission_pct ?? 0;
+  const commission = (o: { status: string; total: number }) => (o.status === "delivered" ? Math.round((o.total * pct) / 100) : 0);
+  const live = (os: typeof orders) => os.filter((o) => o.status !== "cancelled");
+  const sum = (os: typeof orders, f: (o: (typeof orders)[number]) => number) => os.reduce((s, o) => s + f(o), 0);
+  const days = [...Map.groupBy(orders, (o) => o.production_date)];
 
   return (
     <>
-      <PageTitle>Tổng quan tháng {month}</PageTitle>
+      <PageTitle>Đơn hàng tháng {formatMonth(month)}</PageTitle>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <Button variant="outline" asChild>
           <Link href={`/sale/month?month=${shiftMonth(month, -1)}`} aria-label="Tháng trước">
@@ -42,61 +48,64 @@ export default async function SaleMonthPage({ searchParams }: PageProps<"/sale/m
         </Button>
       </div>
 
-      <Card size="sm" className="mb-4">
-        <CardHeader>
-          <CardTitle>
-            <h2>Đơn theo ngày</h2>
-          </CardTitle>
-          <p className="text-sm text-muted-foreground">Tính theo ngày sản xuất. Bấm vào một ngày để xem đơn của ngày đó.</p>
-        </CardHeader>
+      <Card size="sm">
         <CardContent>
-          {days.length === 0 ? (
+          {orders.length === 0 ? (
             <p className="text-sm text-muted-foreground">Chưa có đơn trong tháng này.</p>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Ngày</TableHead>
-                  <TableHead className="text-right">Số đơn</TableHead>
-                  <TableHead className="text-right">Kg</TableHead>
+                  <TableHead>Ngày đặt / Mã đơn</TableHead>
+                  <TableHead>Khách hàng</TableHead>
+                  <TableHead>Trạng thái</TableHead>
                   <TableHead className="text-right">Doanh số</TableHead>
-                  <TableHead className="text-right">Chưa thu</TableHead>
+                  <TableHead className="text-right">Hoa hồng ({pct}%)</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {days.map((d) => (
-                  <TableRow key={d.day} className="relative" data-month-day={d.day}>
-                    <TableCell>
-                      <Link href={`/sale?date=${d.day}`} className="font-medium text-primary after:absolute after:inset-0 hover:underline">
-                        {d.day}
-                      </Link>
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {d.orders}
-                      {d.cancelled > 0 && <span className="text-muted-foreground"> (+{d.cancelled} hủy)</span>}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">{formatKg(d.kg)}</TableCell>
-                    <TableCell className="text-right font-medium tabular-nums">{formatVnd(d.revenue)}</TableCell>
-                    <TableCell className={`text-right tabular-nums ${d.unpaid ? "text-destructive" : "text-muted-foreground"}`}>{formatVnd(d.unpaid)}</TableCell>
-                  </TableRow>
+                {days.map(([day, os]) => (
+                  <Fragment key={day}>
+                    <TableRow className="bg-muted/50 font-medium hover:bg-muted/50" data-month-day={day}>
+                      <TableCell className="tabular-nums">
+                        {formatDate(day as IsoDate)} <span className="font-normal text-muted-foreground">· {live(os).length} đơn</span>
+                      </TableCell>
+                      <TableCell />
+                      <TableCell />
+                      <TableCell className="text-right tabular-nums">{formatVnd(sum(live(os), (o) => o.total))}</TableCell>
+                      <TableCell className="text-right tabular-nums">{formatVnd(sum(os, commission))}</TableCell>
+                    </TableRow>
+                    {os.map((o) => (
+                      <TableRow key={o.id} className={`relative ${o.status === "cancelled" ? "opacity-60" : ""}`}>
+                        <TableCell className="pl-6">
+                          <Link href={`/sale/orders/${o.code}`} className="text-primary after:absolute after:inset-0 hover:underline">
+                            {o.code}
+                          </Link>
+                        </TableCell>
+                        <TableCell>{o.customers?.name}</TableCell>
+                        <TableCell>
+                          <OrderBadge status={o.status} />
+                        </TableCell>
+                        <TableCell className="text-right text-muted-foreground tabular-nums">{formatVnd(o.total)}</TableCell>
+                        <TableCell className="text-right text-muted-foreground tabular-nums">{o.status === "delivered" ? formatVnd(commission(o)) : "—"}</TableCell>
+                      </TableRow>
+                    ))}
+                  </Fragment>
                 ))}
               </TableBody>
               <TableFooter>
                 <TableRow>
-                  <TableCell>Tổng</TableCell>
-                  <TableCell className="text-right tabular-nums">{total("orders")}</TableCell>
-                  <TableCell className="text-right tabular-nums">{formatKg(Math.round(total("kg") * 100) / 100)}</TableCell>
-                  <TableCell className="text-right tabular-nums">{formatVnd(total("revenue"))}</TableCell>
-                  <TableCell className="text-right tabular-nums">{formatVnd(total("unpaid"))}</TableCell>
+                  <TableCell colSpan={3}>Tổng · {live(orders).length} đơn (không tính đơn hủy)</TableCell>
+                  <TableCell className="text-right tabular-nums">{formatVnd(sum(live(orders), (o) => o.total))}</TableCell>
+                  <TableCell className="text-right tabular-nums" data-testid="sale-commission">
+                    {formatVnd(sum(orders, commission))}
+                  </TableCell>
                 </TableRow>
               </TableFooter>
             </Table>
           )}
         </CardContent>
       </Card>
-
-      <h2 className="mb-3 text-lg font-bold">Hoa hồng tháng {month}</h2>
-      <SaleMonthReport sale={me} month={month} orderLinks={false} />
     </>
   );
 }

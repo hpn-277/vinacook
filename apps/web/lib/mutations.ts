@@ -82,8 +82,6 @@ export const mutations = {
   moveOrder: (fd: FormData) => api.orders[":id"].move.$post({ param: param(fd), json: { to: text(fd, "to") as OrderStatus } }),
   editContact: (fd: FormData) =>
     api.orders[":id"].contact.$patch({ param: param(fd), json: { phone: text(fd, "phone"), destination: destination(fd) } }),
-  saveShipping: (fd: FormData) =>
-    api.orders[":id"].shipping.$patch({ param: param(fd), json: { bl_no: text(fd, "bl_no"), loading_port: text(fd, "loading_port") } }),
   assignDriver: (fd: FormData) => api.orders.assign.$post({ json: { driver_id: num(fd, "driver_id"), order_ids: ids(fd, "order_id") } }),
 
   closeDay: (fd: FormData) => api.days[":date"].close.$post({ param: day(fd) }),
@@ -102,9 +100,6 @@ export const mutations = {
     const json = { name: text(fd, "name"), address: text(fd, "address"), phone: text(fd, "phone"), active: checked(fd, "active") };
     return fd.get("id") ? api.factories[":id"].$patch({ param: param(fd, "id"), json }) : api.factories.$post({ json });
   },
-
-  assignProductToFactory: (fd: FormData) =>
-    api.factories[":id"].products.$post({ param: param(fd, "factory_id"), json: { product_id: num(fd, "product_id") } }),
 
   createStaff: (fd: FormData) => api.staff.$post({ json: { email: text(fd, "email"), ...staffFields(fd) } }),
   updateStaff: (fd: FormData) => api.staff[":id"].$patch({ param: param(fd, "id"), json: { active: checked(fd, "active"), ...staffFields(fd) } }),

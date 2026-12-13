@@ -10,7 +10,7 @@ import { requireCan } from "@/lib/auth";
 import { can } from "@noodle/core/permissions";
 import { db } from "@noodle/core/db";
 import { formatKg } from "@noodle/core/domain/money";
-import { parseIsoDate } from "@noodle/core/domain/time";
+import { parseIsoDate, formatDate } from "@noodle/core/domain/time";
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const clock = new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" });
@@ -61,7 +61,7 @@ export default async function ProductionDayPage({ params }: PageProps<"/admin/pr
 
   return (
     <>
-      <PageTitle>Sản xuất ngày {date}</PageTitle>
+      <PageTitle>Sản xuất ngày {formatDate(date)}</PageTitle>
       <p className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
         <span>
           Trạng thái: <b>{closed ? "Đã gửi xưởng" : "Chưa gửi"}</b>

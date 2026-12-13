@@ -9,6 +9,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { downscale } from "@/lib/downscale";
 import { submit, type MutationResult } from "@/lib/mutations";
 import { FACTORY_JOB_STEP } from "@noodle/core/domain/status";
+import { formatDate } from "@noodle/core/domain/time";
 
 const MAX_SIDE = 1600;
 const step = FACTORY_JOB_STEP.producing;
@@ -51,7 +52,7 @@ export function DeliverDialog({ date }: { date: string }) {
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Đã giao hàng ngày {date}</DialogTitle>
+          <DialogTitle>Đã giao hàng ngày {formatDate(date)}</DialogTitle>
           <DialogDescription>Chụp ảnh hàng đã giao tại kho công ty (bắt buộc).</DialogDescription>
         </DialogHeader>
         <form

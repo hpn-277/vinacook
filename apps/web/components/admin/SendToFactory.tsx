@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ActionForm } from "@/components/ActionForm";
 import { Button } from "@/components/ui/button";
+import { formatDate } from "@noodle/core/domain/time";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,7 +21,7 @@ export function SendToFactory({ date, unreviewed }: { date: string; unreviewed: 
   const [open, setOpen] = useState(false);
   if (unreviewed === 0) {
     return (
-      <ActionForm action="closeDay" confirm={`Gửi đơn ngày ${date} cho các xưởng?`}>
+      <ActionForm action="closeDay" confirm={`Gửi đơn ngày ${formatDate(date)} cho các xưởng?`}>
         <input type="hidden" name="date" value={date} />
         <Button>Gửi đơn cho xưởng</Button>
       </ActionForm>

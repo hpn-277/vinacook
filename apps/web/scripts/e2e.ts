@@ -471,8 +471,9 @@ async function main() {
 
     step("commission");
     const expected = Math.round((a0.total * 5) / 100);
-    await s1.page.reload();
+    await s1.page.goto(`${BASE}/sale/month`);
     eq(await s1.page.getByTestId("sale-commission").innerText(), formatVnd(expected), "sale1 commission = 5% of delivered A only");
+    await s1.page.goto(`${BASE}/sale`);
     assert((await s1.page.getByTestId("ref-qr").getAttribute("data-link"))?.endsWith("/r/NVKD01"), "sale1 sees own ref QR code");
 
     step("customer lookup by phone");
