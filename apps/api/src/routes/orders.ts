@@ -56,7 +56,7 @@ export const orders = new Hono()
     const { to } = c.req.valid("json");
     const order = unwrap(await db().from("orders").select("code, status, driver_id").eq("id", orderId).single());
     if (!orderMoves(me.role, order.status).includes(to)) throw new DomainError("Thao tác không hợp lệ cho đơn này");
-    // Back to Đã nhận hàng drops the driver or the outside carrier, so the order can be dispatched afresh.
+    // Back to Đã về kho drops the driver or the outside carrier, so the order can be dispatched afresh.
     const redispatch = { driver_id: null, departed_at: null, ship_carrier: null };
     // order_creator's "manager" stands for office staff, as on staff-entered orders.
     const cancelled = { cancelled_by: "manager", cancelled_by_staff_id: me.id } as const;

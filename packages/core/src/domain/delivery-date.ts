@@ -18,10 +18,7 @@ export function deliveryWindow(now: Date, cutoff: string, timeZone = TIMEZONE): 
   return { min, max: addDays(min, DELIVERY_WINDOW_DAYS) };
 }
 
-/**
- * `chosen` is the form's raw value; blank means the default. `chosen: false` lets the database roll a closed
- * production day forward; a date the customer picked is kept or refused, never moved.
- */
+/** `chosen` is the form's raw value; blank means the default (the morning after the current production day). */
 export type DeliveryChoice = { ok: true; delivery: IsoDate; chosen: boolean } | { ok: false; message: string };
 
 export function resolveDeliveryDate(raw: string | null | undefined, window: DeliveryWindow): DeliveryChoice {

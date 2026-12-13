@@ -69,7 +69,7 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
       {unreviewed.length > 0 && (
         <Card size="sm" className="mb-3 border-amber-300 bg-amber-50" data-testid="review-bar">
           <CardContent className="text-sm">
-            <b>{unreviewed.length} đơn chưa duyệt</b>
+            <b>{unreviewed.length} đơn chờ duyệt</b>
             {walkIns > 0 && <> · {walkIns} khách vãng lai cần quản lý/quản trị duyệt (⋯ → Duyệt)</>}
             {unreviewed.length > walkIns && <> · {unreviewed.length - walkIns} đơn chờ NVKD duyệt</>}
             {dayOpen && <span className="text-muted-foreground"> · Chưa gửi xưởng được cho đến khi duyệt hết.</span>}
@@ -79,13 +79,21 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
       {dispatch && (
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <Button asChild>
-            <Link href={`/admin/production/${date}`}>{day.data?.status !== "closed" ? "Gửi đơn cho xưởng" : (counts.get("in_production") ?? 0) > 0 ? "Nhận hàng từ xưởng" : "Xem hàng đã đặt xưởng"}</Link>
+            <Link href={`/admin/production/${date}`}>
+              {dayOpen
+                ? "Gửi đơn cho xưởng"
+                : (counts.get("placed") ?? 0) > 0
+                  ? `Gửi bổ sung cho xưởng (${counts.get("placed")} đơn mới)`
+                  : (counts.get("in_production") ?? 0) > 0
+                    ? "Nhận hàng từ xưởng"
+                    : "Xem hàng đã đặt xưởng"}
+            </Link>
           </Button>
           {day.data?.status === "closed" &&
             (dispatched === 0 ? (
               <ActionForm
                 action="reopenDay"
-                confirm={`Rút lại đơn đã gửi xưởng ngày ${formatDate(date)}? ${reopenable} đơn sẽ quay về "Chờ xử lý".`}
+                confirm={`Rút lại đơn đã gửi xưởng ngày ${formatDate(date)}? ${reopenable} đơn sẽ quay về "Chờ gửi xưởng".`}
               >
                 <input type="hidden" name="date" value={date} />
                 <Button variant="outline">Rút lại đơn xưởng</Button>
@@ -126,7 +134,7 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
             unassigned={orders.filter((o) => !o.driver).length}
           />
           {dispatch && waitingToLoad > 0 && (
-            <ActionForm action="unassignDay" confirm={`Hủy phân công ${waitingToLoad} đơn đang chờ lên xe? Các đơn quay về "Đã nhận hàng".`} className="ml-auto">
+            <ActionForm action="unassignDay" confirm={`Hủy phân công ${waitingToLoad} đơn đang chờ lên xe? Các đơn quay về "Đã về kho".`} className="ml-auto">
               <input type="hidden" name="date" value={date} />
               <Button variant="outline" size="sm">
                 Hủy phân công tất cả ({waitingToLoad})

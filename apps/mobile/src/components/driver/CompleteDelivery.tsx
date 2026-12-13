@@ -13,7 +13,8 @@ export function CompleteDelivery({ orderId, code, collect }: { orderId: number; 
     async () => {
       const fd = new FormData();
       fd.append("order_id", String(orderId));
-      if (photo) fd.append("photo", filePart(photo, `${code}.jpg`));
+      if (!photo) throw new Error("Chụp ảnh giao hàng trước khi hoàn thành");
+      fd.append("photo", filePart(photo, `${code}.jpg`));
       return upload(api.driver.orders[":id"].complete.$url({ param: { id: String(orderId) } }), "POST", fd);
     },
     () => setOpen(false),
@@ -48,7 +49,7 @@ export function CompleteDelivery({ orderId, code, collect }: { orderId: number; 
               {photo ? (
                 <Image source={{ uri: photo }} accessibilityLabel="Ảnh bằng chứng giao hàng" style={{ width: "100%", height: 240 }} resizeMode="contain" />
               ) : (
-                <Body style={{ textAlign: "center", color: colors.mutedForeground }}>Chụp phiếu ký nhận hoặc ảnh hàng tại điểm nhận (không bắt buộc)</Body>
+                <Body style={{ textAlign: "center", color: colors.mutedForeground }}>Chụp phiếu ký nhận hoặc ảnh hàng tại điểm nhận (bắt buộc)</Body>
               )}
             </Pressable>
             {photo && <Muted style={{ textAlign: "center" }}>Bấm vào ảnh để chụp lại</Muted>}
@@ -56,7 +57,7 @@ export function CompleteDelivery({ orderId, code, collect }: { orderId: number; 
             {photoError ? <Notice result={{ ok: false, text: photoError }} /> : <Notice result={action.result} />}
             <View style={{ flexDirection: "row", gap: 8, justifyContent: "flex-end" }}>
               <Button variant="outline" label="Quay lại" testID={`complete-cancel-${code}`} onPress={() => setOpen(false)} />
-              <Button label="Xác nhận đã giao" testID={`complete-confirm-${code}`} pending={action.pending} onPress={() => action.run()} />
+              <Button label="Xác nhận đã giao" testID={`complete-confirm-${code}`} pending={action.pending} disabled={!photo} onPress={() => action.run()} />
             </View>
           </View>
         </View>

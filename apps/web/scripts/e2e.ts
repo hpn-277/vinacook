@@ -9,7 +9,7 @@ import { chromium, type Browser, type BrowserContext, type Page } from "playwrig
 import type { Database } from "@noodle/core/database.types";
 import { formatVnd } from "@noodle/core/domain/money";
 import { JOB_TRANSITIONS, ORDER_TRANSITIONS } from "@noodle/core/domain/status";
-import { addDays, type IsoDate } from "@noodle/core/domain/time";
+import type { IsoDate } from "@noodle/core/domain/time";
 import { pickWard } from "./ward";
 
 const env = Object.fromEntries(
@@ -220,7 +220,7 @@ async function main() {
     await adm.page.goto(`${BASE}/admin/orders?date=${D}`);
     const cardA = await adm.page.locator(`[data-order-code="${A}"]`).innerText();
     assert(cardA.includes("Mì trứng · 1 Bao (25 kg)") && cardA.includes("Sỉ"), "admin card shows packs and the Sỉ badge");
-    assert(cardA.includes("Đặt ") && !cardA.includes("Chờ xử lý"), "placed order shows booking time, no status badge");
+    assert(cardA.includes("Đặt ") && !cardA.includes("Chờ gửi xưởng"), "placed order shows booking time, no status badge");
     eq(await adm.page.getByRole("button", { name: /Duyệt/ }).count(), 0, "no approve buttons anywhere");
     eq(await adm.page.getByRole("link", { name: "Nhận hàng từ xưởng" }).count(), 0, "no receive link on an open day");
     const openReceive = await admin.rpc("receive_factories", { p_date: D, p_factory_ids: [1] });
@@ -256,14 +256,14 @@ async function main() {
 
     step("close day is idempotent");
     const again = await admin.rpc("close_production_day", { p_date: D, p_alloc: [{ product_id: 1, factory_id: 1, qty_kg: 55 }] });
-    assert(again.error?.message.includes("đã gửi cho xưởng"), `second close refused: ${again.error?.message}`);
+    assert(again.error?.message.includes("đã gửi hết cho xưởng"), `second close refused: ${again.error?.message}`);
     const { count: jobCount } = await admin.from("production_jobs").select("id", { count: "exact", head: true }).eq("date", D);
     eq(jobCount, 3, "no duplicate jobs");
 
-    step("late order after close rolls to next open day");
+    step("late order after close stays on the sent day, waiting for an extra batch");
     const late = await newPage(browser, true);
     const { code: L } = await customerCheckout(late.page, { "Bún tươi - Túi": 1 }, { name: "Cô Ba", phone: "0909555666", address: "9 Lê Lợi", district: "Phường Bến Thành" });
-    eq((await order(L)).production_date, addDays(D, 1), "order on closed day goes to next day");
+    eq((await order(L)).production_date, D, "order placed after sending still counts for the same production day");
 
     step("factories see only their own jobs, read-only");
     const f1 = await login(browser, "factory1@local", true);
@@ -332,7 +332,7 @@ async function main() {
     const section = (page: Page, title: string) => page.locator("section", { has: page.getByRole("heading", { name: new RegExp(`^${title} \\(`) }) });
     const d2 = await login(browser, "driver2@local", true);
     eq(await d2.page.locator(`[data-order-code="${A}"], [data-order-code="${B}"]`).count(), 0, "driver2 does not see driver1's orders");
-    eq(await d2.page.getByRole("button", { name: /XÁC NHẬN HÀNG ĐÃ LÊN XE/ }).count(), 0, "driver2 has nothing to load");
+    eq(await d2.page.getByRole("button", { name: "Đã lên xe" }).count(), 0, "driver2 has nothing to load");
     const d1 = await login(browser, "driver1@local", true);
     await d1.page.goto(`${BASE}/admin/orders`);
     assert(d1.page.url().endsWith("/driver"), "driver bounced from admin pages");
@@ -351,18 +351,21 @@ async function main() {
     eq(await customer.page.getByTestId("on-the-way").count(), 0, "customer sees no on-the-way notice before departure");
     assert((await customer.page.locator(`[data-order-code="${A}"]`).innerText()).includes("Chờ lên xe"), "customer sees Chờ lên xe before departure");
 
-    step("driver confirms all orders loaded");
-    await d1.page.getByRole("button", { name: "XÁC NHẬN HÀNG ĐÃ LÊN XE (2 đơn)" }).click();
-    const departDialog = d1.page.getByRole("alertdialog");
-    assert((await departDialog.innerText()).includes("Xác nhận 2 đơn đã lên xe"), "departure asks for confirmation");
-    await departDialog.getByRole("button", { name: "Xác nhận" }).click();
-    await until(() => orderStatus(B), (s) => s === "out_for_delivery", "B out for delivery");
-    const [aOut, bOut] = [await order(A), await order(B)];
-    eq([aOut.status, bOut.status], ["out_for_delivery", "out_for_delivery"], "both orders out_for_delivery in one go");
-    assert(aOut.departed_at && aOut.departed_at === bOut.departed_at, "departed_at set once for the whole load");
+    step("driver loads each order on its own");
+    const load = async (code: string) => {
+      await section(d1.page, "Chờ lên xe").locator(`[data-order-code="${code}"]`).getByRole("button", { name: "Đã lên xe" }).click();
+      const dialog = d1.page.getByRole("alertdialog");
+      assert((await dialog.innerText()).includes(`Xác nhận đơn ${code} đã lên xe`), `departure of ${code} asks for confirmation`);
+      await dialog.getByRole("button", { name: "Xác nhận" }).click();
+      await until(() => orderStatus(code), (s) => s === "out_for_delivery", `${code} out for delivery`);
+    };
+    eq(await d1.page.getByRole("button", { name: /XÁC NHẬN HÀNG ĐÃ LÊN XE/ }).count(), 0, "no load-everything button");
+    await load(A);
+    eq(await orderStatus(B), "assigned", "loading A leaves B waiting");
+    await load(B);
+    const aOut = await order(A);
     const onTheRoad = section(d1.page, "Đang giao");
     await onTheRoad.locator(`[data-order-code="${A}"]`).waitFor();
-    eq(await d1.page.getByRole("button", { name: /XÁC NHẬN HÀNG ĐÃ LÊN XE/ }).count(), 0, "departure button gone once loaded");
 
     step("every party sees the order on the road");
     await customer.page.reload();
@@ -379,9 +382,7 @@ async function main() {
     await adm.page.getByRole("button", { name: "Giao cho tài xế" }).click();
     await until(() => orderStatus(C), (s) => s === "assigned", "C assigned");
     await d1.page.reload();
-    await d1.page.getByRole("button", { name: "XÁC NHẬN HÀNG ĐÃ LÊN XE (1 đơn)" }).waitFor();
-    await section(d1.page, "Chờ lên xe").locator(`[data-order-code="${C}"]`).getByRole("button", { name: "Lên xe" }).click();
-    await until(() => orderStatus(C), (s) => s === "out_for_delivery", "C out for delivery");
+    await load(C);
     eq([(await order(A)).departed_at, (await order(C)).departed_at !== aOut.departed_at], [aOut.departed_at, true], "Lên xe moves only C; A keeps its departure time");
 
     step("driver completes A with a proof photo, fails B");

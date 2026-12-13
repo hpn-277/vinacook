@@ -123,7 +123,7 @@ export function SentTable({ groups, date, actForFactory = false }: { groups: Sen
             <input key={g.factory.id} type="hidden" name="factory_id" value={g.factory.id} />
           ))}
           <Button disabled={selected.length === 0}>Xác nhận đã nhận hàng{selected.length > 0 && ` (${selected.length} xưởng)`}</Button>
-          <span className="text-xs text-muted-foreground">Tick các xưởng đã giao hàng tới. Đơn chuyển sang Đã nhận hàng khi mọi xưởng trong đơn đã giao.</span>
+          <span className="text-xs text-muted-foreground">Tick các xưởng đã giao hàng tới. Đơn chuyển sang Đã về kho khi mọi xưởng trong đơn đã giao.</span>
         </ActionForm>
       )}
     </>

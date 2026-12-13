@@ -73,16 +73,16 @@ export default async function ProductionDayPage({ params }: PageProps<"/admin/pr
       </p>
 
       {!closed && plan.length === 0 && unreviewed === 0 && <p className="text-muted-foreground">Chưa có đơn cho ngày này.</p>}
-      {!closed && (plan.length > 0 || unreviewed > 0) && (
-        <Card size="sm">
+      {(closed ? plan.length > 0 : plan.length > 0 || unreviewed > 0) && (
+        <Card size="sm" className={closed ? "mb-4 border-amber-300" : undefined}>
           <CardContent className="space-y-3">
-            <h2 className="font-semibold">Sẽ gửi cho xưởng</h2>
+            <h2 className="font-semibold">{closed ? "Đơn mới sau khi gửi xưởng" : "Sẽ gửi cho xưởng"}</h2>
             <p className="text-sm text-muted-foreground">
               Kiểm tra đơn trước, hủy các đơn không làm. Khi gửi, <b className="text-foreground">{placedOrders}</b> đơn chờ xử lý chuyển sang Đang sản
               xuất và mỗi xưởng nhận phần hàng của mình.
             </p>
             <FactoryTable groups={plan} />
-            <SendToFactory date={date} unreviewed={unreviewed} />
+            <SendToFactory date={date} unreviewed={unreviewed} extra={closed} />
           </CardContent>
         </Card>
       )}

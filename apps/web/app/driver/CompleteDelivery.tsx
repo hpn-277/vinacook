@@ -54,7 +54,8 @@ export function CompleteDelivery({ orderId, code, collect }: { orderId: number; 
             e.preventDefault();
             const fd = new FormData();
             fd.set("order_id", String(orderId));
-            if (photo) fd.set("photo", photo, `${code}.jpg`);
+            if (!photo) return setPhotoError("Chụp ảnh giao hàng trước khi hoàn thành");
+            fd.set("photo", photo, `${code}.jpg`);
             startTransition(() => formAction(fd));
           }}
         >
@@ -65,7 +66,7 @@ export function CompleteDelivery({ orderId, code, collect }: { orderId: number; 
             ) : (
               <>
                 <CameraIcon className="size-8" />
-                Chụp phiếu ký nhận hoặc ảnh hàng tại điểm nhận (không bắt buộc)
+                Chụp phiếu ký nhận hoặc ảnh hàng tại điểm nhận (bắt buộc)
               </>
             )}
             <input type="file" accept="image/*" capture="environment" aria-label="Ảnh bằng chứng giao hàng" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
@@ -82,7 +83,7 @@ export function CompleteDelivery({ orderId, code, collect }: { orderId: number; 
                 Quay lại
               </Button>
             </DialogClose>
-            <Button type="submit" className="h-11" disabled={pending}>
+            <Button type="submit" className="h-11" disabled={pending || !photo}>
               {pending ? "Đang lưu..." : "Xác nhận đã giao"}
             </Button>
           </DialogFooter>

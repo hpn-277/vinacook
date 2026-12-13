@@ -31,9 +31,9 @@ export const driver = new Hono<ApiEnv>()
     return c.json({ message: moved.length ? `Đã xác nhận ${moved.length} đơn lên xe` : "Các đơn này đã được xác nhận lên xe" });
   })
   /** multipart/form-data with an optional `photo` file. */
-  .post("/orders/:id/complete", orderParam, valid("form", z.object({ photo: z.instanceof(File).or(z.literal("")).optional() })), async (c) => {
+  .post("/orders/:id/complete", orderParam, valid("form", z.object({ photo: z.instanceof(File, { message: "Chụp ảnh giao hàng trước khi hoàn thành" }).refine((f) => f.size > 0, "Chụp ảnh giao hàng trước khi hoàn thành") })), async (c) => {
     const { id: orderId } = c.req.valid("param");
-    const photoPath = await uploadDeliveryPhoto(c.env.FILES, orderId, c.req.valid("form").photo ?? null);
+    const photoPath = await uploadDeliveryPhoto(c.env.FILES, orderId, c.req.valid("form").photo);
     try {
       await transition("orders", orderId, "delivered", {
         scope: { driver_id: c.get("staff").id },
@@ -50,7 +50,7 @@ export const driver = new Hono<ApiEnv>()
     await transition("orders", orderId, "failed", { scope: { driver_id: c.get("staff").id }, patch: { fail_reason: c.req.valid("json").reason } });
     return c.json({});
   })
-  /** "Trả đơn": before loading, the driver hands the order back to Đã nhận hàng so the admin can assign someone else. */
+  /** "Trả đơn": before loading, the driver hands the order back to Đã về kho so the admin can assign someone else. */
   .post("/orders/:id/return", orderParam, valid("json", z.object({ reason: z.string().trim().min(1, "Nhập lý do trả đơn").max(500) })), async (c) => {
     const me = c.get("staff");
     const { id: orderId } = c.req.valid("param");

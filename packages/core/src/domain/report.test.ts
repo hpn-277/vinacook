@@ -57,7 +57,7 @@ const orders = [
     shipments: [{ bookedOn: d("2026-12-05"), carrier: "Lalamove", status: "Giao thất bại", fee: 30_000 }],
     items: [item("Bún tươi", "Cây 5 kg", 9, 45, 999_000)],
   }),
-  order({ code: "A4", status: "placed", statusLabel: "Chờ xử lý", total: 100_000, items: [item("Mì trứng", "Kg", 3, 3, 100_000)] }),
+  order({ code: "A4", status: "placed", statusLabel: "Chờ gửi xưởng", total: 100_000, items: [item("Mì trứng", "Kg", 3, 3, 100_000)] }),
 ];
 const purchases = [
   { invoiceDate: d("2026-12-03"), kind: "Hoá đơn đầu vào", party: "Chu Hải", productionDate: d("2026-12-02"), amount: 500_000, note: null },

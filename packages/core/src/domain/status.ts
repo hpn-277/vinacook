@@ -44,10 +44,10 @@ export function canTransition<M extends Machine>(machine: M, from: StatusOf<M>, 
 }
 
 export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
-  pending_review: "Chưa duyệt",
-  placed: "Chờ xử lý",
+  pending_review: "Chờ duyệt",
+  placed: "Chờ gửi xưởng",
   in_production: "Đang sản xuất",
-  ready: "Đã nhận hàng",
+  ready: "Đã về kho",
   assigned: "Chờ lên xe",
   out_for_delivery: "Đang giao",
   delivered: "Đã giao",

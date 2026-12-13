@@ -200,7 +200,7 @@ async function main() {
     await shot(d1.page, "driver1-waiting-to-load");
     await customer.page.goto(`${BASE}/orders?phone=0909111222`);
     await shot(customer.page, "customer-lookup-waiting-to-load");
-    await d1.page.getByRole("button", { name: /XÁC NHẬN HÀNG ĐÃ LÊN XE/ }).click();
+    await d1.page.getByRole("button", { name: "Đã lên xe" }).first().click();
     await d1.page.getByRole("alertdialog").waitFor();
     await shot(d1.page, "driver1-departure-confirm");
     await d1.page.getByRole("alertdialog").getByRole("button", { name: "Xác nhận" }).click();

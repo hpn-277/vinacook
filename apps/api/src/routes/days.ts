@@ -18,7 +18,7 @@ export const days = new Hono()
     check(await db().rpc("close_production_day", { p_date: c.req.valid("param").date }));
     return c.json({ message: "Đã gửi đơn cho các xưởng" });
   })
-  /** Goods from one or more factories arrived; orders turn Đã nhận hàng once every factory in them has delivered. */
+  /** Goods from one or more factories arrived; orders turn Đã về kho once every factory in them has delivered. */
   .post("/:date/receive", dateParam, valid("json", z.object({ factory_ids: z.array(id).min(1, "Chọn ít nhất 1 xưởng") })), async (c) => {
     const { date } = c.req.valid("param");
     const { factory_ids } = c.req.valid("json");
@@ -39,7 +39,7 @@ export const days = new Hono()
       return c.json({ message: `${step.done} thay xưởng` });
     },
   )
-  /** "Hủy phân công tất cả": every order of the day still waiting to be loaded goes back to Đã nhận hàng. */
+  /** "Hủy phân công tất cả": every order of the day still waiting to be loaded goes back to Đã về kho. */
   .post("/:date/unassign", dateParam, async (c) => {
     const me = c.get("staff");
     const waiting = unwrap(await db().from("orders").select("id, code, driver_id").eq("production_date", c.req.valid("param").date).eq("status", "assigned"));
@@ -48,9 +48,9 @@ export const days = new Hono()
     await logUnassign(me.id, waiting.map((o) => o.code), null);
     return c.json({ message: `Đã hủy phân công ${waiting.length} đơn` });
   })
-  /** "Rút lại đơn xưởng": deletes the day's factory jobs and sends its orders back to Chờ xử lý (refused once any order has a driver). */
+  /** "Rút lại đơn xưởng": deletes the day's factory jobs and sends its orders back to Chờ gửi xưởng (refused once any order has a driver). */
   .post("/:date/reopen", dateParam, async (c) => {
     const { date } = c.req.valid("param");
     const orders = unwrap(await db().rpc("reopen_production_day", { p_date: date, p_staff_id: c.get("staff").id }));
-    return c.json({ message: `Đã rút lại đơn xưởng ngày ${date}: ${orders} đơn quay về Chờ xử lý` });
+    return c.json({ message: `Đã rút lại đơn xưởng ngày ${date}: ${orders} đơn quay về ${ORDER_STATUS_LABEL.placed}` });
   });

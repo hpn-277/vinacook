@@ -193,9 +193,11 @@ async function main() {
 
     step("driver loads, completes with a photo, fails one (POST /driver/orders/*)");
     const drv = await login(browser, "driver1@local");
-    await drv.getByRole("button", { name: /XÁC NHẬN HÀNG ĐÃ LÊN XE/ }).click();
-    await confirm(drv);
-    await waitStatus(A, "out_for_delivery");
+    for (const code of [A, B]) {
+      await drv.locator(`[data-order-code="${code}"]`).getByRole("button", { name: "Đã lên xe" }).click();
+      await confirm(drv);
+      await waitStatus(code, "out_for_delivery");
+    }
     assert((await statusOf(B)) === "out_for_delivery", "depart moves the driver's orders");
     await drv.reload();
     await drv.getByRole("button", { name: "HOÀN THÀNH GIAO HÀNG" }).first().click();
@@ -317,14 +319,14 @@ async function main() {
     const late = await newPage(browser);
     const L = await customerCheckout(late, "0909777888", "Cô Ba");
     const D2 = (await order(L)).production_date;
-    assert(D2 !== D, "order after close rolls to the next day");
+    assert(D2 === D, "order placed after sending stays on the same production day");
     await mgr.goto(`${BASE}/admin/orders/${L}`);
     await mgr.getByRole("button", { name: `Duyệt ${L}` }).click();
     await confirm(mgr);
     await until(() => order(L).then((o) => o.status), (v) => v === "placed", "walk-in L approved by admin");
     const closeDay = async () => {
       await mgr.goto(`${BASE}/admin/production/${D2}`);
-      await mgr.getByRole("button", { name: "Gửi đơn cho xưởng" }).click();
+      await mgr.getByRole("button", { name: /Gửi (đơn|bổ sung) cho xưởng/ }).click();
       await confirm(mgr);
       await waitStatus(L, "in_production");
     };
@@ -344,9 +346,9 @@ async function main() {
     await mgr.getByRole("button", { name: "Giao cho tài xế" }).click();
     await waitStatus(L, "assigned");
     await drv.goto(`${BASE}/driver`);
-    await drv.getByLabel(`Lý do trả đơn ${L}`).fill("Xe hỏng");
-    await drv.locator(`form:has([aria-label="Lý do trả đơn ${L}"]) button`).click();
-    await confirm(drv);
+    await drv.locator(`[data-order-code="${L}"]`).getByRole("button", { name: "Từ chối đơn" }).click();
+    await drv.getByLabel(`Lý do từ chối ${L}`).fill("Xe hỏng");
+    await drv.getByRole("dialog").getByRole("button", { name: "Từ chối đơn" }).click();
     await waitStatus(L, "ready");
     assert((await order(L)).return_reason === "Xe hỏng", "driver return records the reason");
 
