@@ -7,7 +7,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { requireCan } from "@/lib/auth";
 import { formatKg } from "@noodle/core/domain/money";
 import { parseReportRange, quickRanges, REPORT_BASIS_LABEL, type ReportBasis, type ReportRange } from "@noodle/core/domain/report";
@@ -108,24 +107,11 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
         </AutoSubmitForm>
       </div>
 
-      <Tabs defaultValue={sheets[0].name}>
-        <TabsList className="h-auto flex-wrap">
-          {sheets.map((sh) => (
-            <TabsTrigger key={sh.name} value={sh.name}>
-              {sh.name} ({sh.rows.length})
-            </TabsTrigger>
-          ))}
-        </TabsList>
-        {sheets.map((sh) => (
-          <TabsContent key={sh.name} value={sh.name}>
-            <Card size="sm">
-              <CardContent>
-                <SheetTable sheet={sh} />
-              </CardContent>
-            </Card>
-          </TabsContent>
-        ))}
-      </Tabs>
+      <Card size="sm">
+        <CardContent>
+          <SheetTable sheet={sheets[0]} />
+        </CardContent>
+      </Card>
     </>
   );
 }

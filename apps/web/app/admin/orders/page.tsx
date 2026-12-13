@@ -8,7 +8,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { PageTitle } from "@/components/page-title";
 import { DispatchSelect } from "./DispatchSelect";
 import { DriverFilter } from "./DriverFilter";
-import { Badge } from "@/components/ui/badge";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,7 +15,7 @@ import { unwrap } from "@noodle/core/action";
 import { requireCan } from "@/lib/auth";
 import { db } from "@noodle/core/db";
 import { can } from "@noodle/core/permissions";
-import { ORDER_STATUS_LABEL, ORDER_STATUSES, type OrderStatus } from "@noodle/core/domain/status";
+import type { OrderStatus } from "@noodle/core/domain/status";
 import { productionDateFor } from "@noodle/core/domain/delivery-date";
 import { addDays, formatDate, parseIsoDate } from "@noodle/core/domain/time";
 import { today } from "@noodle/core/period";
@@ -66,13 +65,6 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
           </label>
           <Input id="delivery-filter" name="delivery" type="date" defaultValue={handleOn} className="h-8 w-auto" />
         </AutoSubmitForm>
-      </div>
-      <div className="mb-3 flex flex-wrap gap-2">
-        {ORDER_STATUSES.filter((s) => counts.get(s)).map((s) => (
-          <Badge key={s} variant="outline" className="h-7 bg-card px-2.5 text-sm font-normal">
-            {ORDER_STATUS_LABEL[s]}: <b>{counts.get(s)}</b>
-          </Badge>
-        ))}
       </div>
       {unreviewed.length > 0 && (
         <Card size="sm" className="mb-3 border-amber-300 bg-amber-50" data-testid="review-bar">
