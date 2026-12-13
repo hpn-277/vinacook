@@ -25,6 +25,8 @@ function order(over: Partial<ReportOrder> & { code: string }): ReportOrder {
     paidOn: null,
     invoice: null,
     total: 0,
+    discountPct: 0,
+    shipCharge: 0,
     note: null,
     cancelledBy: null,
     items: [],

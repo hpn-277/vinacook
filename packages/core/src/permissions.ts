@@ -18,8 +18,12 @@ export const PERMISSIONS = {
   "orders.edit": ["admin"],
   /** Staff-entered orders. */
   "orders.enter": ["admin", "sale"],
-  /** Gạch nợ and its undo; a sale only marks their own customers' orders paid (set_payment enforces it). */
-  "payments.settle": ["admin", "manager", "accountant", "sale"],
+  /** Gạch nợ ("ĐÃ THU TIỀN") and its undo. */
+  "payments.settle": ["admin"],
+  /** A customer's chiết khấu %, copied onto their new orders. */
+  "customers.discount": ["admin", "manager", "accountant"],
+  /** Phí ship thu khách on an existing order, until it is paid. */
+  "orders.ship_charge": ["admin", "manager"],
   /** Month overview, driver output, sale KPIs. */
   "reports.view": ["admin", "manager", "accountant"],
   "staff.view": ["admin", "manager"],
@@ -28,6 +32,8 @@ export const PERMISSIONS = {
   "catalog.manage": ["admin"],
   /** Factories list, production runs with their delivery photos and input invoices; uploading an invoice for any factory. */
   "production.view": ["admin", "manager", "accountant"],
+  /** "Nhận sản xuất thay xưởng": accept a factory's sent jobs when it forgot to (sent -> producing). */
+  "production.act_for_factory": ["admin", "manager"],
   /** Deleting an input invoice. */
   "invoices.delete": ["admin"],
 } as const satisfies Record<string, readonly StaffRole[]>;

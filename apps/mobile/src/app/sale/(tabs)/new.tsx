@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Text, TextInput, View } from "react-native";
 import { cartLines, type Cart, type CatalogProduct } from "@noodle/core/domain/catalog";
 import { HCMC, type Destination } from "@noodle/core/domain/destination";
-import { formatKg, formatVnd } from "@noodle/core/domain/money";
+import { afterDiscount, formatKg, formatVnd } from "@noodle/core/domain/money";
 import { priceLines } from "@noodle/core/domain/pricing";
 import type { DeliveryOptions } from "@noodle/core/orders";
 import type { CustomerLookup } from "@noodle/core/queries/sale";
@@ -76,15 +76,17 @@ export default function NewStaffOrder() {
 function OrderForm({ phone: initialPhone, lookup, catalog, delivery }: { phone: string; lookup: CustomerLookup; catalog: CatalogProduct[]; delivery: DeliveryOptions }) {
   const found = lookup?.found;
   const blank: Destination = { country: "VN", region: HCMC, district: "", postcode: null, address: "", company: null };
-  const defaults = { phone: initialPhone, name: found?.name ?? "", destination: found?.destination ?? blank, invoice: invoiceDraft(found?.invoice), note: "", delivery_date: "" };
+  const defaults = { phone: initialPhone, name: found?.name ?? "", destination: found?.destination ?? blank, invoice: invoiceDraft(found?.invoice), note: "", delivery_date: "", ship_charge: "" };
   const [contact, setContact] = useState(defaults);
   const [cart, setCart] = useState<Cart>({});
   const [query, setQuery] = useState("");
   const [onlyPicked, setOnlyPicked] = useState(false);
-  const set = (k: "phone" | "name" | "note") => (v: string) => setContact((c) => ({ ...c, [k]: v }));
+  const set = (k: "phone" | "name" | "note" | "ship_charge") => (v: string) => setContact((c) => ({ ...c, [k]: v }));
   const setQty = (packId: number, qty: number) => setCart((c) => ({ ...c, [packId]: Math.max(0, Math.floor(qty) || 0) }));
 
   const order = priceLines(cartLines(catalog, cart));
+  const discountPct = found?.discountPct ?? 0;
+  const shipVnd = Math.max(0, Math.floor(Number(contact.ship_charge)) || 0);
   const pickedIds = new Set(order.lines.map((l) => l.product.id));
   const q = fold(query.trim());
   const shown = catalog.filter((p) => (!onlyPicked || pickedIds.has(p.id)) && (!q || fold(p.name).includes(q)));
@@ -95,6 +97,7 @@ function OrderForm({ phone: initialPhone, lookup, catalog, delivery }: { phone: 
       api.shop["staff-orders"].$post({
         json: {
           ...contact,
+          ship_charge: shipVnd,
           invoice: draftInvoice(contact.invoice),
           items: Object.entries(cart)
             .filter(([, qty]) => qty > 0)
@@ -141,13 +144,18 @@ function OrderForm({ phone: initialPhone, lookup, catalog, delivery }: { phone: 
 
       <DeliveryDatePicker options={delivery} value={contact.delivery_date} onChange={(delivery_date) => setContact((c) => ({ ...c, delivery_date }))} />
       <Field label="Ghi chú" testID="order-note" multiline numberOfLines={2} value={contact.note} onChangeText={set("note")} />
+      <Field label="Phí ship thu khách (đ)" testID="order-ship-charge" keyboardType="number-pad" placeholder="0" value={contact.ship_charge} onChangeText={set("ship_charge")} />
 
       <Card testID="order-summary">
         <Row style={{ justifyContent: "space-between" }}>
           <View>
-            <Muted style={{ fontSize: 12 }}>{order.lines.length ? `Tạm tính · ${formatKg(order.totalKg)}` : "Tạm tính"}</Muted>
+            <Muted style={{ fontSize: 12 }}>
+              {order.lines.length ? `Tạm tính · ${formatKg(order.totalKg)}` : "Tạm tính"}
+              {discountPct > 0 ? ` · chiết khấu ${discountPct}%` : ""}
+              {shipVnd > 0 ? ` · ship ${formatVnd(shipVnd)}` : ""}
+            </Muted>
             <Body testID="order-estimate" style={{ fontSize: 18, fontWeight: "700" }}>
-              {formatVnd(order.total)}
+              {formatVnd(afterDiscount(order.total, discountPct) + shipVnd)}
             </Body>
           </View>
           <Button label="Tạo đơn" size="lg" testID="place-order" disabled={order.lines.length === 0} pending={place.pending} onPress={() => place.run()} />

@@ -5,17 +5,19 @@ import { Input } from "@/components/ui/input";
 import { unwrap } from "@noodle/core/action";
 import { db } from "@noodle/core/db";
 import { PAYMENT_ACTION_LABEL } from "@noodle/core/domain/debt";
-import { formatVnd } from "@noodle/core/domain/money";
+import { amountDue, formatVnd } from "@noodle/core/domain/money";
 import type { OrderStatus } from "@noodle/core/domain/status";
 
 const dateTime = new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", dateStyle: "short", timeStyle: "short" });
 
 type Props = {
-  order: { id: number; code: string; status: OrderStatus; total: number; payment_status: "paid" | "unpaid" };
+  order: { id: number; code: string; status: OrderStatus; total: number; ship_charge: number; payment_status: "paid" | "unpaid" };
+  /** "ĐÃ THU TIỀN" and its undo: the admin only. */
+  settle: boolean;
 };
 
-/** "Thanh toán" on the order page: who settled it, the audit log, and the mark/undo control (admin and manager). */
-export async function PaymentPanel({ order }: Props) {
+/** "Thanh toán" on the order page: who settled it, the audit log, and for the admin the mark/undo control. */
+export async function PaymentPanel({ order, settle }: Props) {
   const [payment, events] = await Promise.all([
     db().from("orders").select("paid_at, payer:staff!orders_paid_by_fkey(name)").eq("id", order.id).single().then(unwrap),
     db()
@@ -27,6 +29,7 @@ export async function PaymentPanel({ order }: Props) {
       .then(unwrap),
   ]);
   const paid = order.payment_status === "paid";
+  const due = amountDue(order);
 
   return (
     <Card size="sm" id="thanh-toan" data-testid="payment-panel" className="scroll-mt-4">
@@ -38,9 +41,9 @@ export async function PaymentPanel({ order }: Props) {
       <CardContent className="space-y-3 text-sm">
         <p>
           {paid ? (
-            <span className="font-medium text-green-700">Đã thu {formatVnd(order.total)}</span>
+            <span className="font-medium text-green-700">Đã thu {formatVnd(due)}</span>
           ) : (
-            <span className="font-medium">Chưa thu {formatVnd(order.total)}</span>
+            <span className="font-medium">Chưa thu {formatVnd(due)}</span>
           )}
           {paid && (
             <span className="text-muted-foreground">
@@ -53,7 +56,7 @@ export async function PaymentPanel({ order }: Props) {
 
         {order.status === "cancelled" ? (
           <p className="text-muted-foreground">Đơn đã hủy, không thu tiền.</p>
-        ) : paid ? (
+        ) : !settle ? null : paid ? (
           <ActionForm action="setPayment" className="flex flex-wrap items-start gap-2">
             <input type="hidden" name="order_id" value={order.id} />
             <input type="hidden" name="paid" value="unpaid" />
@@ -63,7 +66,7 @@ export async function PaymentPanel({ order }: Props) {
             </Button>
           </ActionForm>
         ) : (
-          <ActionForm action="setPayment" confirm={`Xác nhận đã thu ${formatVnd(order.total)} cho đơn ${order.code}?`} className="flex flex-wrap items-start gap-2">
+          <ActionForm action="setPayment" confirm={`Xác nhận đã thu ${formatVnd(due)} cho đơn ${order.code}?`} className="flex flex-wrap items-start gap-2">
             <input type="hidden" name="order_id" value={order.id} />
             <input type="hidden" name="paid" value="paid" />
             <Input name="note" maxLength={500} placeholder="Ghi chú (không bắt buộc)" aria-label="Ghi chú thu tiền" className="w-full sm:w-72" />

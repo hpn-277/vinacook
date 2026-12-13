@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { AutoSubmitForm } from "@/components/AutoSubmitForm";
 import { PageTitle } from "@/components/page-title";
 import { Card, CardContent } from "@/components/ui/card";
@@ -8,20 +9,11 @@ import { formatVnd } from "@noodle/core/domain/money";
 import { saleKpiReport } from "@noodle/core/queries/reports";
 import { monthParam } from "@noodle/core/queries/sale";
 
-const DEFINITIONS = [
-  ["Doanh thu", "tổng giá trị đơn của NVKD được giao thành công trong tháng (theo giờ giao)."],
-  ["Đã giao", "số đơn đó."],
-  ["Số đơn", "đơn tính cho NVKD có ngày sản xuất trong tháng, không gồm đơn hủy."],
-  ["Thất bại", "trong số đơn có ngày sản xuất trong tháng, đơn đang Giao thất bại hoặc đã hủy sau khi giao thất bại."],
-  ["Khách mới", "khách thuộc NVKD có đơn đầu tiên (không tính đơn hủy) trong tháng, như trang tháng của NVKD."],
-  ["Hoa hồng", "doanh thu × % hoa hồng hiện tại của NVKD."],
-] as const;
-
 export default async function SaleKpiPage({ searchParams }: PageProps<"/admin/sales">) {
   await requireCan("reports.view");
   const month = monthParam((await searchParams).month);
   const rows = await saleKpiReport(month);
-  const sum = (k: "revenue" | "delivered" | "orders" | "failed" | "newCustomers" | "commission") => rows.reduce((s, r) => s + r[k], 0);
+  const sum = (k: "revenue" | "delivered" | "orders" | "failed" | "newCustomers" | "commission" | "bonusCustomers" | "bonus") => rows.reduce((s, r) => s + r[k], 0);
 
   return (
     <>
@@ -41,13 +33,16 @@ export default async function SaleKpiPage({ searchParams }: PageProps<"/admin/sa
                 <TableHead className="text-right">Thất bại</TableHead>
                 <TableHead className="text-right">Khách mới</TableHead>
                 <TableHead className="text-right">Hoa hồng</TableHead>
+                <TableHead className="text-right">Thưởng KH mới</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {rows.map((r) => (
-                <TableRow key={r.id} data-sale-kpi={r.ref_code}>
+                <TableRow key={r.id} data-sale-kpi={r.ref_code} className="relative cursor-pointer">
                   <TableCell>
-                    <div className="font-medium">{r.name}</div>
+                    <Link href={`/admin/sales/${r.id}?month=${month}`} className="font-medium text-primary after:absolute after:inset-0 hover:underline">
+                      {r.name}
+                    </Link>
                     <div className="text-xs text-muted-foreground">
                       {r.ref_code} · {r.commissionPct}%
                     </div>
@@ -58,6 +53,10 @@ export default async function SaleKpiPage({ searchParams }: PageProps<"/admin/sa
                   <TableCell className={`text-right tabular-nums ${r.failed ? "text-destructive" : "text-muted-foreground"}`}>{r.failed}</TableCell>
                   <TableCell className="text-right tabular-nums">{r.newCustomers}</TableCell>
                   <TableCell className="text-right tabular-nums">{formatVnd(r.commission)}</TableCell>
+                  <TableCell className="text-right tabular-nums" data-testid="sale-bonus">
+                    {formatVnd(r.bonus)}
+                    <div className="text-xs text-muted-foreground">{r.bonusCustomers} khách</div>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -70,16 +69,10 @@ export default async function SaleKpiPage({ searchParams }: PageProps<"/admin/sa
                 <TableCell className="text-right tabular-nums">{sum("failed")}</TableCell>
                 <TableCell className="text-right tabular-nums">{sum("newCustomers")}</TableCell>
                 <TableCell className="text-right tabular-nums">{formatVnd(sum("commission"))}</TableCell>
+                <TableCell className="text-right tabular-nums">{formatVnd(sum("bonus"))}</TableCell>
               </TableRow>
             </TableFooter>
           </Table>
-          <dl className="mt-3 space-y-0.5 text-xs text-muted-foreground">
-            {DEFINITIONS.map(([term, meaning]) => (
-              <div key={term}>
-                <dt className="inline font-medium">{term}:</dt> <dd className="inline">{meaning}</dd>
-              </div>
-            ))}
-          </dl>
         </CardContent>
       </Card>
     </>

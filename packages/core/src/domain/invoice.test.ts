@@ -6,25 +6,14 @@ const ok = { company: "Quán Phở Hai", taxId: "0312345678", address: "12 Trầ
 const messages = (raw: unknown) => invoice.safeParse(raw).error?.issues.map((i) => [i.path.join("."), i.message]);
 
 describe("invoice", () => {
-  it.each([
-    ["0312345678", "0312345678"],
-    [" 0312 345 678 ", "0312345678"],
-    ["0312345678-001", "0312345678-001"],
-    ["0312345678001", "0312345678-001"],
-    ["0312 345 678 001", "0312345678-001"],
-    ["0312.345.678-001", "0312345678-001"],
-  ])("MST %j is stored as %s", (taxId, stored) => {
-    expect(invoice.parse({ ...ok, taxId })).toEqual({ ...ok, taxId: stored });
-  });
-
-  it.each(["031234567", "03123456789", "0312345678-01", "03123A5678"])("rejects MST %j", (taxId) => {
-    expect(messages({ ...ok, taxId })).toEqual([["taxId", "Mã số thuế gồm 10 hoặc 13 số"]]);
+  it.each(["0312345678", "0312345678-001", "079123456789", "MST 123"])("accepts MST %j as typed", (taxId) => {
+    expect(invoice.parse({ ...ok, taxId })).toEqual({ ...ok, taxId });
   });
 
   it("keys every missing or bad field so the form can show each under its input", () => {
-    expect(messages({ company: " ", taxId: "123", address: "", email: "ketoan@phohai" })).toEqual([
+    expect(messages({ company: " ", taxId: " ", address: "", email: "ketoan@phohai" })).toEqual([
       ["company", "Nhập tên công ty"],
-      ["taxId", "Mã số thuế gồm 10 hoặc 13 số"],
+      ["taxId", "Nhập mã số thuế"],
       ["address", "Nhập địa chỉ xuất hoá đơn"],
       ["email", "Email không hợp lệ"],
     ]);
@@ -34,6 +23,6 @@ describe("invoice", () => {
     expect(invoice.parse(null)).toBeNull();
     expect(invoice.parse(undefined)).toBeNull();
     expect(invoiceLabel(null)).toBe("KHÁCH LẺ");
-    expect(invoiceLabel(invoice.parse({ ...ok, taxId: "0312345678001" }))).toBe("Quán Phở Hai · MST 0312345678-001");
+    expect(invoiceLabel(invoice.parse({ ...ok, taxId: "0312345678-001" }))).toBe("Quán Phở Hai · MST 0312345678-001");
   });
 });

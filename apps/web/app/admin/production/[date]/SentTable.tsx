@@ -16,8 +16,11 @@ export type SentGroup = {
   lines: { product: string; kg: number; job: { id: number; status: JobStatus } }[];
 };
 
-/** What each factory was sent; tick the factories whose goods arrived and confirm them together. */
-export function SentTable({ groups, date }: { groups: SentGroup[]; date: string }) {
+/**
+ * What each factory was sent; tick the factories whose goods arrived and confirm them together. With `actForFactory`
+ * (admin), a factory that has not pressed NHẬN SẢN XUẤT gets a button to accept for it.
+ */
+export function SentTable({ groups, date, actForFactory = false }: { groups: SentGroup[]; date: string; actForFactory?: boolean }) {
   const [picked, setPicked] = useState<ReadonlySet<number>>(new Set());
   const pending = groups.filter((g) => g.lines.some((l) => !goodsReceived(l.job.status)));
   const selected = pending.filter((g) => picked.has(g.factory.id));
@@ -74,6 +77,15 @@ export function SentTable({ groups, date }: { groups: SentGroup[]; date: string 
                         {f.name}
                       </Link>
                       <div className="text-xs font-normal text-muted-foreground">Tổng {formatKg(kg)}</div>
+                      {actForFactory && lines.some((l) => l.job.status === "sent") && (
+                        <ActionForm action="acceptForFactory" confirm={`Nhận sản xuất thay ${f.name} ngày ${date}?`} className="mt-2">
+                          <input type="hidden" name="date" value={date} />
+                          <input type="hidden" name="factory_id" value={f.id} />
+                          <Button type="submit" size="sm" variant="outline">
+                            Nhận sản xuất thay xưởng
+                          </Button>
+                        </ActionForm>
+                      )}
                     </TableCell>
                   </>
                 )}

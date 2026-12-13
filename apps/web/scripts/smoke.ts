@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { chromium, type Browser, type Page } from "playwright";
 import type { Database } from "@noodle/core/database.types";
+import { pickWard } from "./ward";
 
 const env = Object.fromEntries(
   readFileSync(".env.local", "utf8")
@@ -124,7 +125,7 @@ async function main() {
     await sale.goto(`${BASE}/sale/orders/new?phone=0909555666`);
     await sale.locator('[name="name"]').fill("Anh Tùng");
     await sale.locator('[name="address"]').fill("2 Hai Bà Trưng");
-    await sale.locator('[name="district"]').selectOption("Phường Bàn Cờ");
+    await pickWard(sale, "Phường Bàn Cờ");
     await sale.getByLabel(`Số lượng ${PRODUCT} - Bao 30 kg`, { exact: true }).fill("1");
     await sale.getByRole("button", { name: /Tạo đơn/ }).click();
     const saleMsg = await sale.getByRole("status").innerText();

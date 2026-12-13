@@ -24,6 +24,8 @@ const base: ReportOrder = {
   paidOn: d("2026-12-06"),
   invoice: null,
   total: 1_240_500,
+  discountPct: 0,
+  shipCharge: 0,
   note: null,
   cancelledBy: null,
   items: [
@@ -69,6 +71,14 @@ describe("reportSheets", () => {
     expect(at(gone, "Phí ship ngoài")).toBe(35_000);
   });
 
+  it("names the goods of each order, and the buyer on each item line, for filing output invoices", () => {
+    const cols = byName["Đơn hàng"].columns.map((c) => c.header);
+    const [live] = byName["Đơn hàng"].rows;
+    expect(live[cols.indexOf("Hàng hoá")]).toBe("Bún tươi Cây 5 kg × 2 (10 kg); Phở tươi Kg × 1 (28,75 kg)");
+    expect(live[cols.indexOf("Tổng kg")]).toBe(38.75);
+    expect(byName["Chi tiết hàng"].rows[0]).toEqual(["VC-0001", "2026-12-05", "Quán Phở Hùng & Con <Q5>", "KHÁCH LẺ", null, "Bún tươi", "Cây 5 kg", 2, 10, 32_000, 320_000]);
+  });
+
   it("totals in Tổng hợp leave the cancelled order out but keep its ship fee", () => {
     const rows = byName["Tổng hợp"].rows;
     expect(rows.find((r) => String(r[0]).startsWith("Tổng đơn hàng"))).toEqual(["Tổng đơn hàng (không gồm đơn huỷ)", 1, 38.75, 1_240_500]);
@@ -96,8 +106,8 @@ describe("xlsx", () => {
     expect(orders).toContain('<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>');
     expect(orders).toContain('<c r="A1" t="inlineStr" s="1"><is><t xml:space="preserve">Mã đơn</t></is></c>');
     expect(orders).toContain('<c r="C2" s="4"><v>46361</v></c>');
-    expect(orders).toContain('<c r="S2" s="2"><v>1240500</v></c>');
+    expect(orders).toContain('<c r="T2" s="2"><v>1240500</v></c>');
     expect(orders).toContain("Quán Phở Hùng &amp; Con &lt;Q5&gt;");
-    expect(read("xl/worksheets/sheet2.xml")).toContain('<c r="F3" s="3"><v>28.75</v></c>');
+    expect(read("xl/worksheets/sheet2.xml")).toContain('<c r="I3" s="3"><v>28.75</v></c>');
   });
 });

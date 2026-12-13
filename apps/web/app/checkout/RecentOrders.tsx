@@ -8,11 +8,11 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { api } from "@/lib/api";
-import { formatVnd } from "@noodle/core/domain/money";
+import { amountDue, chargeNote, formatVnd } from "@noodle/core/domain/money";
 import type { OrderStatus } from "@noodle/core/domain/status";
 import { formatDate } from "@noodle/core/domain/time";
 
-type Recent = { code: string; phone: string; status: OrderStatus; total: number; delivery_date: string; lines: string[]; cancellable: boolean };
+type Recent = { code: string; phone: string; status: OrderStatus; total: number; discount_pct: number; ship_charge: number; delivery_date: string; lines: string[]; cancellable: boolean };
 
 /**
  * "Đơn vừa đặt": the orders this browser placed that can still be cancelled, so the customer can review them, add more
@@ -68,7 +68,10 @@ export function RecentOrders() {
               ))}
             </ul>
             <div className="flex items-center justify-between gap-2 border-t pt-2">
-              <b>{formatVnd(o.total)}</b>
+              <div>
+                <b>{formatVnd(amountDue(o))}</b>
+                {chargeNote(o) && <div className="text-xs text-muted-foreground">{chargeNote(o)}</div>}
+              </div>
               <ActionForm
                 action="customerCancelOrder"
                 confirm={`Huỷ đơn ${o.code}?`}

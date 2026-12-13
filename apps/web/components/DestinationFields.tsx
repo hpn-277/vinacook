@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOptGroup, NativeSelectOption } from "@/components/ui/native-select";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import {
   AU_STATES,
   COUNTRIES,
@@ -15,7 +15,7 @@ import {
   type Destination,
   type DestinationIssue,
 } from "@noodle/core/domain/destination";
-import { HCMC_AREAS } from "@noodle/core/domain/hcmc-wards";
+import { WardCombobox } from "@/components/WardCombobox";
 
 export type DestinationErrors = Partial<Record<DestinationIssue["field"], string>>;
 
@@ -78,25 +78,12 @@ export function DestinationFields({ id, value, errors = {} }: { id: string; valu
           {region === HCMC ? (
             <Field key="hcmc" data-invalid={!!errors.district}>
               <FieldLabel htmlFor={`${id}-district`}>Phường/Xã</FieldLabel>
-              <NativeSelect
+              <WardCombobox
                 id={`${id}-district`}
                 name="district"
-                required
                 defaultValue={same && value?.region === HCMC && isHcmcWard(value.district) ? value.district : ""}
-                className="w-full"
-                {...invalid("district")}
-              >
-                <NativeSelectOption value="" disabled>
-                  Chọn phường/xã
-                </NativeSelectOption>
-                {HCMC_AREAS.map(({ area, wards }) => (
-                  <NativeSelectOptGroup key={area} label={area}>
-                    {wards.map((w) => (
-                      <NativeSelectOption key={w}>{w}</NativeSelectOption>
-                    ))}
-                  </NativeSelectOptGroup>
-                ))}
-              </NativeSelect>
+                invalid={!!errors.district}
+              />
               <FieldError>{errors.district}</FieldError>
             </Field>
           ) : (

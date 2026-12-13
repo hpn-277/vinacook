@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { deliveryArea } from "@noodle/core/domain/destination";
-import { orderMoves } from "@noodle/core/domain/status";
+import { orderLeft, orderMoves } from "@noodle/core/domain/status";
 import { can } from "@noodle/core/permissions";
 import type { StaffRole } from "@noodle/core/staff";
 import { NO_DRIVER } from "./row-filters";
@@ -29,7 +29,9 @@ export function AdminOrderTable({ orders, role }: { orders: AdminOrder[]; role: 
       </TableHeader>
       <TableBody>
         {orders.map((o) => (
-          <TableRow key={o.id} data-order-code={o.code} data-district={deliveryArea(o)} data-driver={o.driver ? String(o.driver.id) : NO_DRIVER} className={`relative cursor-pointer ${o.status === "cancelled" ? "opacity-60" : ""}`}>
+          <TableRow key={o.id} data-order-code={o.code} data-district={deliveryArea(o)} data-driver={o.driver ? String(o.driver.id) : NO_DRIVER}
+            className={`relative cursor-pointer ${o.status === "cancelled" ? "opacity-60" : ""} ${orderLeft(o.status) ? "bg-yellow-100 hover:bg-yellow-200 dark:bg-yellow-950/60 dark:hover:bg-yellow-900/60" : ""}`}
+          >
             <TableCell>
               <div className="flex items-start gap-2">
                 {dispatch && o.status === "ready" && (
@@ -74,7 +76,7 @@ export function AdminOrderTable({ orders, role }: { orders: AdminOrder[]; role: 
             <TableCell>{o.sale?.name ?? "—"}</TableCell>
             <TableCell>
               <div className="relative z-10 flex justify-center">
-                <OrderRowMenu order={o} moves={orderMoves(role, o.status)} review={can(role, "orders.review")} unpayHref={`/admin/orders/${o.code}#thanh-toan`} />
+                <OrderRowMenu order={o} moves={orderMoves(role, o.status)} review={can(role, "orders.review")} pay={can(role, "payments.settle")} unpayHref={`/admin/orders/${o.code}#thanh-toan`} />
               </div>
             </TableCell>
           </TableRow>

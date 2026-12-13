@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import Link from "next/link";
+import { RefQrCode } from "./RefQrCode";
 import { AutoSubmitForm } from "@/components/AutoSubmitForm";
 import { PageTitle } from "@/components/page-title";
 import { OrderRowMenu } from "@/components/OrderRowMenu";
@@ -24,7 +25,8 @@ export default async function SaleDashboard({ searchParams }: PageProps<"/sale">
   const date = parseIsoDate(typeof sp.date === "string" ? sp.date : null) ?? today();
   const isToday = date === today();
   const host = (await headers()).get("host");
-  const refLink = `http://${host}/r/${me.ref_code}`;
+  const scheme = host?.startsWith("localhost") || host?.startsWith("127.0.0.1") ? "http" : "https";
+  const refLink = `${scheme}://${host}/r/${me.ref_code}`;
   const orders = await saleDayOrders(me.id, date);
   const needsReview = (o: (typeof orders)[number]) => o.status === "pending_review";
   const toReview = orders.filter(needsReview);
@@ -136,13 +138,9 @@ export default async function SaleDashboard({ searchParams }: PageProps<"/sale">
       </Card>
 
       <Card size="sm" className="mb-4">
-        <CardContent className="flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0">
-            <div className="text-sm text-muted-foreground">Link giới thiệu (khách đặt qua link sẽ thuộc về bạn)</div>
-            <div className="mt-1 font-mono break-all" data-testid="ref-link">
-              {refLink}
-            </div>
-          </div>
+        <CardContent className="flex flex-col items-center gap-3 text-center">
+          <div className="text-sm text-muted-foreground">Mã QR giới thiệu (khách quét mã và đặt hàng sẽ thuộc về bạn)</div>
+          {me.ref_code && <RefQrCode link={refLink} refCode={me.ref_code} />}
         </CardContent>
       </Card>
 

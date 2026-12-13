@@ -5,20 +5,12 @@ export type InvoiceIssue = { field: keyof InvoiceInfo; message: string };
 
 export const WALK_IN = "KHÁCH LẺ";
 
-/** "0123 456 789", "0123.456.789-001", "0123456789001" -> "0123456789" / "0123456789-001"; anything else -> null. */
-export function normalizeTaxId(raw: string): string | null {
-  if (!/^[\d\s.-]+$/.test(raw)) return null;
-  const digits = raw.replace(/\D/g, "");
-  if (digits.length === 10) return digits;
-  if (digits.length === 13) return `${digits.slice(0, 10)}-${digits.slice(10)}`;
-  return null;
-}
-
 /** Every invalid field of a requested invoice, each with its message. The API and the forms share it. */
 export function invoiceIssues(i: InvoiceInfo): InvoiceIssue[] {
   const issues: InvoiceIssue[] = [];
   if (!i.company.trim()) issues.push({ field: "company", message: "Nhập tên công ty" });
-  if (!/^\d{10}(-\d{3})?$/.test(i.taxId)) issues.push({ field: "taxId", message: "Mã số thuế gồm 10 hoặc 13 số" });
+  // Any format: company, branch, household business (CCCD)... the accountant checks it on the tax portal.
+  if (!i.taxId.trim()) issues.push({ field: "taxId", message: "Nhập mã số thuế" });
   if (!i.address.trim()) issues.push({ field: "address", message: "Nhập địa chỉ xuất hoá đơn" });
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(i.email)) issues.push({ field: "email", message: "Email không hợp lệ" });
   return issues;

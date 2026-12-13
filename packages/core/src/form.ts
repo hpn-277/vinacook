@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { DomainError } from "./action";
 import { COUNTRIES, destinationError, type Destination } from "./domain/destination";
-import { invoiceIssues, normalizeTaxId, type InvoiceInfo } from "./domain/invoice";
+import { invoiceIssues, type InvoiceInfo } from "./domain/invoice";
 
 export function parseForm<S extends z.ZodType>(schema: S, fd: FormData): z.infer<S> {
   const result = schema.safeParse(Object.fromEntries(fd));
@@ -48,10 +48,12 @@ export const invoice = z
     address: z.string().trim().max(500),
     email: z.string().trim().max(200),
   })
-  .transform((i): InvoiceInfo => ({ ...i, taxId: normalizeTaxId(i.taxId) ?? i.taxId }))
-  .superRefine((i, ctx) => {
+  .superRefine((i: InvoiceInfo, ctx) => {
     for (const issue of invoiceIssues(i)) ctx.addIssue({ code: "custom", message: issue.message, path: [issue.field] });
   })
   .nullish()
   .transform((i) => i ?? null);
 export const kg =z.coerce.number().min(0, "Số kg không hợp lệ").max(100000);
+
+/** Phí ship thu khách in đồng; blank is 0. */
+export const shipCharge = z.coerce.number({ message: "Phí ship không hợp lệ" }).int("Phí ship không hợp lệ").min(0, "Phí ship không hợp lệ").max(100_000_000, "Phí ship không hợp lệ").default(0);

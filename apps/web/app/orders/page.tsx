@@ -8,7 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { unwrap } from "@noodle/core/action";
 import { db } from "@noodle/core/db";
-import { formatVnd } from "@noodle/core/domain/money";
+import { amountDue, chargeNote, formatVnd } from "@noodle/core/domain/money";
 import { formatDate } from "@noodle/core/domain/time";
 import { REORDER_FIELDS, toReorderSource } from "@noodle/core/reorder";
 
@@ -19,7 +19,7 @@ export default async function OrderLookupPage({ searchParams }: PageProps<"/orde
     ? unwrap(
         await db()
           .from("orders")
-          .select(`id, status, payment_status, total, ship_carrier, delivery_date, driver:staff!orders_driver_id_fkey(name, phone), ${REORDER_FIELDS}`)
+          .select(`id, status, payment_status, total, discount_pct, ship_charge, ship_carrier, delivery_date, driver:staff!orders_driver_id_fkey(name, phone), ${REORDER_FIELDS}`)
           .eq("phone", phone)
           .order("created_at", { ascending: false })
           .order("id", { referencedTable: "order_items" })
@@ -76,7 +76,8 @@ export default async function OrderLookupPage({ searchParams }: PageProps<"/orde
                   </ul>
                   <div className="flex items-center justify-between gap-2 border-t pt-2">
                     <div>
-                      <b>{formatVnd(o.total)}</b>
+                      <b>{formatVnd(amountDue(o))}</b>
+                      {chargeNote(o) && <div className="text-xs text-muted-foreground">{chargeNote(o)}</div>}
                       <div className={o.payment_status === "paid" ? "text-green-700" : "text-muted-foreground"}>
                         {o.payment_status === "paid" ? "Đã thanh toán" : "Chưa thanh toán"}
                       </div>

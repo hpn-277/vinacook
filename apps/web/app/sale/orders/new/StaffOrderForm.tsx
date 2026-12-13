@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cartLines, packSize, priceRangeLabel, type Cart, type CatalogProduct } from "@noodle/core/domain/catalog";
-import { formatKg, formatVnd } from "@noodle/core/domain/money";
+import { afterDiscount, formatKg, formatVnd } from "@noodle/core/domain/money";
 import { packPrice, priceLines } from "@noodle/core/domain/pricing";
 
 /** "Mì Trứng" and "mi trung" match: lowercase, accents and đ stripped. */
@@ -24,23 +24,33 @@ const fold = (s: string) =>
 
 type Props = {
   catalog: CatalogProduct[];
+  /** The looked-up customer's chiết khấu %, applied by the server too. */
+  discountPct: number;
   /** Customer fields, rendered server-side with the looked-up defaults. */
   children: ReactNode;
 };
 
-export function StaffOrderForm({ catalog, children }: Props) {
+export function StaffOrderForm({ catalog, discountPct, children }: Props) {
   const [cart, setCart] = useState<Cart>({});
+  const [ship, setShip] = useState("");
   const [query, setQuery] = useState("");
   const [onlyPicked, setOnlyPicked] = useState(false);
   const setQty = (packId: number, qty: number) => setCart((c) => ({ ...c, [packId]: Math.max(0, Math.floor(qty) || 0) }));
 
   const order = priceLines(cartLines(catalog, cart));
+  const shipVnd = Math.max(0, Math.floor(Number(ship)) || 0);
   const pickedIds = new Set(order.lines.map((l) => l.product.id));
   const q = fold(query.trim());
   const shown = catalog.filter((p) => (!onlyPicked || pickedIds.has(p.id)) && (!q || fold(p.name).includes(q)));
 
   return (
-    <ActionForm action="placeStaffOrder" onSuccess={() => setCart({})}>
+    <ActionForm
+      action="placeStaffOrder"
+      onSuccess={() => {
+        setCart({});
+        setShip("");
+      }}
+    >
       <div className="flex flex-col gap-4">
         {children}
         <FieldSet className="gap-3">
@@ -96,11 +106,21 @@ export function StaffOrderForm({ catalog, children }: Props) {
           <FieldLabel htmlFor="order-note">Ghi chú</FieldLabel>
           <Textarea id="order-note" name="note" rows={2} />
         </Field>
+        <Field>
+          <FieldLabel htmlFor="order-ship-charge">Phí ship thu khách (đ)</FieldLabel>
+          <Input id="order-ship-charge" name="ship_charge" type="number" inputMode="numeric" min={0} step={1000} value={ship} onChange={(e) => setShip(e.target.value)} placeholder="0" className="w-48" />
+        </Field>
         <Card size="sm" className="sticky bottom-3 gap-2 px-3 shadow-lg">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <div className="text-xs text-muted-foreground">{order.lines.length ? `Tạm tính · ${formatKg(order.totalKg)}` : "Tạm tính"}</div>
-              <div className="text-lg font-bold">{formatVnd(order.total)}</div>
+              <div className="text-xs text-muted-foreground">
+                {order.lines.length ? `Tạm tính · ${formatKg(order.totalKg)}` : "Tạm tính"}
+                {discountPct > 0 && ` · chiết khấu ${discountPct}%`}
+                {shipVnd > 0 && ` · ship ${formatVnd(shipVnd)}`}
+              </div>
+              <div className="text-lg font-bold" data-testid="order-due">
+                {formatVnd(afterDiscount(order.total, discountPct) + shipVnd)}
+              </div>
             </div>
             <Button type="submit" size="lg" className="h-11 px-6 text-base" disabled={order.lines.length === 0}>
               Tạo đơn

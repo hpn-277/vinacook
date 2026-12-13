@@ -8,6 +8,7 @@ import { createClient } from "@supabase/supabase-js";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
 import type { Database } from "@noodle/core/database.types";
 import type { IsoDate } from "@noodle/core/domain/time";
+import { pickWard } from "./ward";
 
 const env = Object.fromEntries(
   readFileSync(".env.local", "utf8")
@@ -90,7 +91,7 @@ async function customerCheckout(page: Page, items: Record<string, number>, info:
   await page.getByLabel("Họ tên").fill(info.name);
   await page.getByLabel("Số điện thoại").fill(info.phone);
   await page.getByLabel("Địa chỉ").fill(info.address);
-  await page.getByLabel("Phường/Xã").selectOption(info.district);
+  await pickWard(page, info.district);
   if (info.note) await page.getByLabel("Ghi chú").fill(info.note);
   if (slug) await shot(page, `${slug}-checkout-filled`);
   await page.getByRole("button", { name: "Xác nhận đặt hàng" }).click();
@@ -266,9 +267,7 @@ async function main() {
     const ro = await login(browser, "manager@local", false);
     await ro.page.goto(`${BASE}/admin/orders?date=${D}`);
     await shot(ro.page, "manager-orders-read-only");
-    await ro.page.locator(`[data-order-code="${A}"]`).getByRole("button", { name: `Thao tác ${A}` }).click();
-    if ((await ro.page.getByRole("menuitem").allInnerTexts()).some((t) => !["Đã thu"].includes(t))) throw new Error("manager has order moves");
-    await ro.page.keyboard.press("Escape");
+    if ((await ro.page.locator(`[data-order-code="${A}"]`).getByRole("button", { name: `Thao tác ${A}` }).count()) > 0) throw new Error("manager has a row menu");
 
     await mgr.page.goto(`${BASE}/admin/orders/${A}`);
     await mgr.page.getByTestId("payment-panel").getByRole("button", { name: "Xác nhận đã thu" }).click();

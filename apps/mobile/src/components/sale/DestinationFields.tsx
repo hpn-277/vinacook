@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { AU_STATES, COUNTRIES, COUNTRY_LABEL, HCMC, VN_PROVINCES, hcmcArea, isHcmcWard, type Destination } from "@noodle/core/domain/destination";
+import { matches } from "@noodle/core/domain/fold";
 import { HCMC_AREAS } from "@noodle/core/domain/hcmc-wards";
 import { Button, Field, colors, styles } from "@/components/ui";
 
@@ -45,14 +46,36 @@ export function DestinationFields({ value, onChange }: { value: Destination; onC
 }
 
 const AREAS = HCMC_AREAS.map((a) => a.area);
+const ALL_WARDS = HCMC_AREAS.flatMap(({ area, wards }) => wards.map((ward) => ({ ward, area })));
 
-/** 168 wards are too many buttons, so narrow by delivery area first. */
+/** 168 wards are too many buttons: search them ("ben thanh", or an old district "go vap"), or narrow by delivery area. */
 function HcmcWardPicker({ district, onPick }: { district: string; onPick: (ward: string) => void }) {
   const [picked, setPicked] = useState("");
+  const [query, setQuery] = useState("");
   const area = isHcmcWard(district) ? hcmcArea(district) : picked;
   const wards = HCMC_AREAS.find((a) => a.area === area)?.wards ?? [];
+  const found = query.trim() ? ALL_WARDS.filter((w) => matches(`${w.ward} ${w.area}`, query)).slice(0, 20) : [];
   return (
     <>
+      <Field label="Tìm phường/xã" testID="order-ward-search" value={query} onChangeText={setQuery} placeholder="Gõ tên phường/xã hoặc quận cũ" autoCorrect={false} />
+      {query.trim() !== "" && (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+          {found.length === 0 && <Text style={{ color: colors.mutedForeground }}>Không tìm thấy phường/xã</Text>}
+          {found.map((w) => (
+            <Button
+              key={w.ward}
+              label={`${w.ward} · ${w.area}`}
+              size="sm"
+              variant={district === w.ward ? "default" : "outline"}
+              testID={`order-ward-found-${w.ward}`}
+              onPress={() => {
+                onPick(w.ward);
+                setQuery("");
+              }}
+            />
+          ))}
+        </View>
+      )}
       <Picker
         label="Khu vực (quận cũ)"
         testID="order-area"

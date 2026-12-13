@@ -61,7 +61,11 @@ export type ReportOrder = {
   paid: boolean;
   paidOn: IsoDate | null;
   invoice: InvoiceInfo | null;
+  /** Goods after chiết khấu: the revenue figure. */
   total: number;
+  discountPct: number;
+  /** Phí ship thu khách, paid on top of total; not revenue. */
+  shipCharge: number;
   note: string | null;
   /** Who cancelled it, for cancelled orders. */
   cancelledBy: string | null;

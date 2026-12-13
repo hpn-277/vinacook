@@ -10,7 +10,7 @@ export type InvoiceErrors = Partial<Record<keyof InvoiceInfo, string>>;
 
 const INPUTS = [
   { field: "company", name: "invoice_company", label: "Tên công ty / hộ kinh doanh" },
-  { field: "taxId", name: "invoice_tax_id", label: "Mã số thuế", inputMode: "numeric", placeholder: "0123456789 hoặc 0123456789-001" },
+  { field: "taxId", name: "invoice_tax_id", label: "Mã số thuế", inputMode: "numeric" },
   { field: "address", name: "invoice_address", label: "Địa chỉ xuất hoá đơn" },
   { field: "email", name: "invoice_email", label: "Email nhận hoá đơn", type: "email", inputMode: "email" },
 ] as const;

@@ -7,6 +7,7 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import { SentTable, type SentGroup } from "./SentTable";
 import { unwrap } from "@noodle/core/action";
 import { requireCan } from "@/lib/auth";
+import { can } from "@noodle/core/permissions";
 import { db } from "@noodle/core/db";
 import { formatKg } from "@noodle/core/domain/money";
 import { parseIsoDate } from "@noodle/core/domain/time";
@@ -33,7 +34,7 @@ function byFactory(lines: Line[]): FactoryGroup[] {
 }
 
 export default async function ProductionDayPage({ params }: PageProps<"/admin/production/[date]">) {
-  await requireCan("orders.dispatch");
+  const me = await requireCan("orders.dispatch");
   const date = parseIsoDate((await params).date);
   if (!date) notFound();
 
@@ -93,7 +94,7 @@ export default async function ProductionDayPage({ params }: PageProps<"/admin/pr
               Đã gửi cho xưởng
               {day.data?.closed_at && <span className="ml-2 text-sm font-normal text-muted-foreground">lúc {clock.format(new Date(day.data.closed_at))}</span>}
             </h2>
-            <SentTable groups={sent} date={date} />
+            <SentTable groups={sent} date={date} actForFactory={can(me.role, "production.act_for_factory")} />
           </CardContent>
         </Card>
       )}

@@ -16,11 +16,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { submit, type Mutation } from "@/lib/mutations";
-import { formatVnd } from "@noodle/core/domain/money";
+import { amountDue, formatVnd } from "@noodle/core/domain/money";
 import { moveLabel, type OrderStatus } from "@noodle/core/domain/status";
 import { Textarea } from "@/components/ui/textarea";
 
-type Order = { id: number; code: string; status: OrderStatus; payment_status: "paid" | "unpaid"; total: number };
+type Order = { id: number; code: string; status: OrderStatus; payment_status: "paid" | "unpaid"; total: number; ship_charge: number };
 /** `reason`: the dialog asks for one and sends it as `note`. */
 type Pending = { title: string; action: Mutation; fields: Record<string, string>; destructive?: boolean; reason?: boolean };
 
@@ -28,7 +28,7 @@ type Pending = { title: string; action: Mutation; fields: Record<string, string>
  * The row's "⋯" menu: reviewing and marking paid (admin, manager, the order's sale), the status `moves` the viewer may make,
  * "Bỏ đã thu" only where `unpayHref` points at the page that takes the reason. Every action asks to confirm first.
  */
-export function OrderRowMenu({ order, moves = [], review = true, unpayHref }: { order: Order; moves?: readonly OrderStatus[]; review?: boolean; unpayHref?: string }) {
+export function OrderRowMenu({ order, moves = [], review = true, pay = false, unpayHref }: { order: Order; moves?: readonly OrderStatus[]; review?: boolean; pay?: boolean; unpayHref?: string }) {
   const router = useRouter();
   const [pending, setPending] = useState<Pending | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -36,8 +36,8 @@ export function OrderRowMenu({ order, moves = [], review = true, unpayHref }: { 
   const [busy, startTransition] = useTransition();
 
   const toReview = review && order.status === "pending_review";
-  const canPay = order.status !== "cancelled" && order.payment_status === "unpaid";
-  const canUnpay = unpayHref !== undefined && order.status !== "cancelled" && order.payment_status === "paid";
+  const canPay = pay && order.status !== "cancelled" && order.payment_status === "unpaid";
+  const canUnpay = pay && unpayHref !== undefined && order.status !== "cancelled" && order.payment_status === "paid";
 
   const ask = (p: Pending) => {
     setError(null);
@@ -103,7 +103,7 @@ export function OrderRowMenu({ order, moves = [], review = true, unpayHref }: { 
             );
           })}
           {canPay && (
-            <DropdownMenuItem onSelect={() => ask({ title: `Xác nhận đã thu ${formatVnd(order.total)} cho đơn ${order.code}?`, action: "setPayment", fields: { order_id: String(order.id), paid: "paid" } })}>
+            <DropdownMenuItem onSelect={() => ask({ title: `Xác nhận đã thu ${formatVnd(amountDue(order))} cho đơn ${order.code}?`, action: "setPayment", fields: { order_id: String(order.id), paid: "paid" } })}>
               Đã thu
             </DropdownMenuItem>
           )}

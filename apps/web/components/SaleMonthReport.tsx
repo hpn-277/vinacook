@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Fragment } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { NEW_CUSTOMER_BONUS } from "@noodle/core/domain/kpi";
 import { formatVnd } from "@noodle/core/domain/money";
 import { saleMonthReport } from "@noodle/core/queries/sale";
 
@@ -14,12 +15,18 @@ export async function SaleMonthReport({ sale, month, orderLinks }: { sale: { id:
     { label: "Đơn đã giao", value: String(r.orders), note: `Trong tháng ${month}` },
     { label: "Doanh số đã giao", value: formatVnd(r.sales), note: `${r.days.length} ngày có đơn giao` },
     { label: `Hoa hồng (${r.pct}%)`, value: formatVnd(r.commission), note: "Tính trên đơn đã giao", testId: "sale-commission" },
+    {
+      label: "Thưởng khách mới",
+      value: formatVnd(r.bonus),
+      note: `${r.bonusCustomers} khách × ${formatVnd(NEW_CUSTOMER_BONUS)}: đơn giao đầu tiên trên ${formatVnd(NEW_CUSTOMER_BONUS)}, đã thu tiền`,
+      testId: "sale-bonus",
+    },
     { label: "Khách hàng", value: String(r.customers.length), note: `${r.newCustomers} khách có đơn đầu tiên trong tháng` },
   ];
 
   return (
     <>
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
         {tiles.map((t) => (
           <Card key={t.label} size="sm">
             <CardContent className="flex flex-col gap-1">

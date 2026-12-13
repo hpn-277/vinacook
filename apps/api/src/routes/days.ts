@@ -3,7 +3,7 @@ import { z } from "zod";
 import { check, DomainError, unwrap } from "@noodle/core/action";
 import { db } from "@noodle/core/db";
 import { id } from "@noodle/core/form";
-import { ORDER_STATUS_LABEL } from "@noodle/core/domain/status";
+import { FACTORY_JOB_STEP, ORDER_STATUS_LABEL } from "@noodle/core/domain/status";
 import { transition } from "../lib/transition";
 import { can, valid } from "../http";
 import { logUnassign } from "./orders";
@@ -25,6 +25,20 @@ export const days = new Hono()
     const ready = unwrap(await db().rpc("receive_factories", { p_date: date, p_factory_ids: factory_ids }));
     return c.json({ message: `Đã nhận hàng ${factory_ids.length} xưởng; ${ready} đơn chuyển sang ${ORDER_STATUS_LABEL.ready}` });
   })
+  /** A factory forgot "NHẬN SẢN XUẤT": the admin accepts its sent jobs of the day for it (sent -> producing). */
+  .post(
+    "/:date/factories/:factory_id/accept",
+    can("production.act_for_factory"),
+    valid("param", z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Ngày không hợp lệ"), factory_id: id })),
+    async (c) => {
+      const { date, factory_id } = c.req.valid("param");
+      const step = FACTORY_JOB_STEP.sent;
+      const moved = unwrap(await db().rpc("advance_factory_jobs", { p_factory_id: factory_id, p_date: date, p_from: "sent", p_to: step.to }));
+      if (moved === 0) throw new DomainError("Xưởng không còn hàng chờ nhận sản xuất, tải lại trang");
+      check(await db().from("admin_events").insert({ staff_id: c.get("staff").id, action: "accept_for_factory", detail: { date, factory_id, jobs: moved } }));
+      return c.json({ message: `${step.done} thay xưởng` });
+    },
+  )
   /** "Hủy phân công tất cả": every order of the day still waiting to be loaded goes back to Đã nhận hàng. */
   .post("/:date/unassign", dateParam, async (c) => {
     const me = c.get("staff");

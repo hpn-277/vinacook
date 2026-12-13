@@ -3,7 +3,8 @@ import { z } from "zod";
 import { check, DomainError, unwrap } from "@noodle/core/action";
 import { db } from "@noodle/core/db";
 import { CONTACT_EDITABLE, ORDER_STATUS_LABEL, ORDER_STATUSES, orderMoves } from "@noodle/core/domain/status";
-import { destination, id, phone } from "@noodle/core/form";
+import { destination, id, phone, shipCharge } from "@noodle/core/form";
+import { DISCOUNT_OPTIONS } from "@noodle/core/domain/money";
 import { transition } from "../lib/transition";
 import { can, valid } from "../http";
 
@@ -15,6 +16,33 @@ export async function logUnassign(staffId: number, codes: string[], driverId: nu
 
 /** Dispatch and single-order moves (admin and manager, see orderMoves); editing an order is admin-only. */
 export const orders = new Hono()
+  /** Sets the order's customer's chiết khấu for their next orders, and re-prices this order while it is unpaid. */
+  .post(
+    "/:id/customer-discount",
+    can("customers.discount"),
+    orderParam,
+    valid("json", z.object({ discount_pct: z.coerce.number().refine((n) => (DISCOUNT_OPTIONS as readonly number[]).includes(n), "Chiết khấu không hợp lệ") })),
+    async (c) => {
+      const { id: orderId } = c.req.valid("param");
+      const { discount_pct } = c.req.valid("json");
+      const order = unwrap(await db().from("orders").select("customer_id, status, payment_status").eq("id", orderId).single());
+      check(await db().from("customers").update({ discount_pct }).eq("id", order.customer_id));
+      const reprice = order.status !== "cancelled" && order.payment_status === "unpaid";
+      if (reprice) {
+        check(await db().from("orders").update({ discount_pct }).eq("id", orderId));
+        check(await db().rpc("recompute_order_total", { p_order_id: orderId }));
+      }
+      return c.json({ message: reprice ? `Đã đặt chiết khấu ${discount_pct}% cho khách và đơn này` : `Đã đặt chiết khấu ${discount_pct}% cho các đơn sau của khách` });
+    },
+  )
+  /** Phí ship thu khách, while the order is unpaid and not cancelled. */
+  .post("/:id/ship-charge", can("orders.ship_charge"), orderParam, valid("json", z.object({ ship_charge: shipCharge })), async (c) => {
+    const { id: orderId } = c.req.valid("param");
+    const order = unwrap(await db().from("orders").select("status, payment_status").eq("id", orderId).single());
+    if (order.status === "cancelled" || order.payment_status === "paid") throw new DomainError("Đơn đã thu tiền hoặc đã hủy, không sửa phí ship được");
+    check(await db().from("orders").update({ ship_charge: c.req.valid("json").ship_charge }).eq("id", orderId));
+    return c.json({ message: "Đã lưu phí ship" });
+  })
   .post("/assign", can("orders.dispatch"), valid("json", z.object({ driver_id: id, order_ids: z.array(id).min(1, "Chọn ít nhất 1 đơn") })), async (c) => {
     const { driver_id, order_ids } = c.req.valid("json");
     const { data: driver } = await db().from("staff").select("id").eq("id", driver_id).eq("role", "driver").eq("active", true).maybeSingle();

@@ -17,6 +17,10 @@ export type OrderDetailOrder = {
   sale_id: number | null;
   payment_status: "paid" | "unpaid";
   total: number;
+  /** Chiết khấu %, already taken off total. */
+  discount_pct: number;
+  /** Phí ship thu khách, on top of total. */
+  ship_charge: number;
   phone: string;
   country: Country;
   region: string;
@@ -41,7 +45,7 @@ export type OrderDetailOrder = {
   cancelled_at: string | null;
   canceller: { name: string } | null;
   created_at: string;
-  customers: { name: string } | null;
+  customers: { name: string; discount_pct: number } | null;
   sale: { name: string } | null;
   driver: { id: number; name: string } | null;
   order_items: { id: number; pack_name: string; pack_qty: number; qty_kg: number; price_per_kg: number; line_total: number; products: { name: string } | null }[];
@@ -88,7 +92,7 @@ export type OrderDetailOrder = {
 };
 
 // The head mirrors apps/web/components/AdminOrderCard's ADMIN_ORDER_SELECT, which the manager's order actions read.
-const DETAIL_SELECT = `id, code, status, review_note, payment_status, total, phone, country, region, district, postcode, address, company, invoice_company, invoice_tax_id, invoice_address, invoice_email, bl_no, loading_port, note, fail_reason, return_reason, returner:staff!orders_returned_by_fkey(name), departed_at, production_date, delivery_date, cancelled_by, cancelled_at, canceller:staff!orders_cancelled_by_staff_id_fkey(name), created_at, customers(name), sale:staff!orders_sale_id_fkey(name), driver:staff!orders_driver_id_fkey(id, name), order_items(id, pack_name, pack_qty, qty_kg, price_per_kg, line_total, products(name)),
+const DETAIL_SELECT = `id, code, status, review_note, payment_status, total, discount_pct, ship_charge, phone, country, region, district, postcode, address, company, invoice_company, invoice_tax_id, invoice_address, invoice_email, bl_no, loading_port, note, fail_reason, return_reason, returner:staff!orders_returned_by_fkey(name), departed_at, production_date, delivery_date, cancelled_by, cancelled_at, canceller:staff!orders_cancelled_by_staff_id_fkey(name), created_at, customers(name, discount_pct), sale:staff!orders_sale_id_fkey(name), driver:staff!orders_driver_id_fkey(id, name), order_items(id, pack_name, pack_qty, qty_kg, price_per_kg, line_total, products(name)),
   created_by, delivered_at, delivery_photo_path, ship_carrier, sale_id, reviewer:staff!orders_reviewed_by_fkey(name),
   creator:staff!orders_created_by_staff_id_fkey(name),
   driver_contact:staff!orders_driver_id_fkey(phone),
@@ -116,7 +120,7 @@ export async function orderDetail(code: string, viewer: OrderViewer) {
   const order = data as unknown as OrderDetailOrder;
 
   const productIds = [...new Set(order.items.map((i) => i.product_id))];
-  let historyQuery = order.customer ? db().from("orders").select("code, production_date, status, total, payment_status").eq("customer_id", order.customer.id) : null;
+  let historyQuery = order.customer ? db().from("orders").select("code, production_date, status, total, ship_charge, payment_status").eq("customer_id", order.customer.id) : null;
   if (historyQuery && viewer.role === "sale") historyQuery = historyQuery.eq("sale_id", viewer.saleId);
   const [day, jobs, history] = await Promise.all([
     db().from("production_days").select("status, closed_at").eq("date", order.production_date).maybeSingle(),

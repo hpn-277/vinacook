@@ -67,6 +67,7 @@ export const mutations = {
     api.shop["staff-orders"].$post({
       json: {
         ...contact(fd),
+        ship_charge: num(fd, "ship_charge"),
         items: [...fd.entries()]
           .filter(([k, v]) => k.startsWith("qty_") && typeof v === "string" && v.trim() !== "" && Number(v) !== 0)
           .map(([k, v]) => ({ pack_id: Number(k.slice(4)), pack_qty: Number(v) })),
@@ -86,6 +87,7 @@ export const mutations = {
   assignDriver: (fd: FormData) => api.orders.assign.$post({ json: { driver_id: num(fd, "driver_id"), order_ids: ids(fd, "order_id") } }),
 
   closeDay: (fd: FormData) => api.days[":date"].close.$post({ param: day(fd) }),
+  acceptForFactory: (fd: FormData) => api.days[":date"].factories[":factory_id"].accept.$post({ param: { ...day(fd), factory_id: text(fd, "factory_id") } }),
   receiveFactory: (fd: FormData) => api.days[":date"].receive.$post({ param: day(fd), json: { factory_ids: ids(fd, "factory_id") } }),
   unassignDay: (fd: FormData) => api.days[":date"].unassign.$post({ param: day(fd) }),
   reopenDay: (fd: FormData) => api.days[":date"].reopen.$post({ param: day(fd) }),
@@ -126,6 +128,9 @@ export const mutations = {
   /** Fields of components/InvoiceUploadDialog: `file`, `kind`, and optionally the run (`factory_id`, `production_date`). */
   uploadInvoice: (fd: FormData) => multipart(api.invoices.$url(), "POST", fd),
   deleteInvoice: (fd: FormData) => api.invoices[":id"].$delete({ param: param(fd, "id") }),
+
+  setCustomerDiscount: (fd: FormData) => api.orders[":id"]["customer-discount"].$post({ param: param(fd, "order_id"), json: { discount_pct: num(fd, "discount_pct") } }),
+  setShipCharge: (fd: FormData) => api.orders[":id"]["ship-charge"].$post({ param: param(fd, "order_id"), json: { ship_charge: num(fd, "ship_charge") } }),
 
   setPayment: (fd: FormData) =>
     api.payments.$post({ json: { order_ids: ids(fd, "order_id"), paid: text(fd, "paid") === "paid", note: text(fd, "note") || undefined } }),

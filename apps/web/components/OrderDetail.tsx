@@ -25,7 +25,8 @@ import {
 import { lineLabel } from "@noodle/core/domain/catalog";
 import { CONTACT_EDITABLE, orderMoves, selfCancellable } from "@noodle/core/domain/status";
 import { can } from "@noodle/core/permissions";
-import { formatKg, formatVnd } from "@noodle/core/domain/money";
+import { amountDue, formatKg, formatVnd } from "@noodle/core/domain/money";
+import { OrderCharges } from "@/components/OrderCharges";
 import { SHIP_FAIL_REASON_LABEL, SHIP_STATUS_LABEL } from "@noodle/core/domain/shipping";
 import { formatDate } from "@noodle/core/domain/time";
 import { orderDetail, type OrderViewer } from "@noodle/core/queries/order-detail";
@@ -73,6 +74,7 @@ export async function OrderDetail({
   if (!detail) notFound();
   const { order, invoice, creatorLabel, customerSince, photo, shipments, kg, commission, timeline, jobs, history } = detail;
   const moves = office ? orderMoves(viewer.role, order.status) : [];
+  const goods = order.items.reduce((sum, i) => sum + i.line_total, 0);
   const owner = order.customer?.owner;
   const canReview =
     order.status === "pending_review" && can(viewer.role, "orders.review") && (viewer.role !== "sale" || order.sale_id === viewer.saleId);
@@ -92,8 +94,8 @@ export async function OrderDetail({
         <h1 className="text-xl font-bold tracking-tight">{order.code}</h1>
         <OrderBadge status={order.status} />
         <PaymentLabel order={order} />
-        <span className="ml-auto text-xl font-bold tabular-nums">
-          {formatVnd(order.total)}
+        <span className="ml-auto text-xl font-bold tabular-nums" data-testid="order-due">
+          {formatVnd(amountDue(order))}
         </span>
         {(order.review_note || order.reviewer) && order.status !== "pending_review" && (
           <p className="w-full text-sm text-muted-foreground" data-testid="review-note">
@@ -269,7 +271,7 @@ export async function OrderDetail({
       </div>
 
       <div className="mt-4 grid gap-4">
-        {office && <PaymentPanel order={order} />}
+        {office && <PaymentPanel order={order} settle={can(viewer.role, "payments.settle")} />}
         {office && <ShippingInfo order={order} editable={edit} />}
         <Section title="Hàng hóa & giá">
           <Table>
@@ -306,17 +308,43 @@ export async function OrderDetail({
             </TableBody>
             <TableFooter>
               <TableRow>
-                <TableCell>Tổng</TableCell>
+                <TableCell>Tiền hàng</TableCell>
                 <TableCell className="text-right tabular-nums">
                   {formatKg(kg)}
                 </TableCell>
                 <TableCell />
                 <TableCell className="text-right tabular-nums">
-                  {formatVnd(order.total)}
+                  {formatVnd(goods)}
                 </TableCell>
               </TableRow>
+              {order.discount_pct > 0 && (
+                <TableRow>
+                  <TableCell colSpan={3}>Chiết khấu {order.discount_pct}%</TableCell>
+                  <TableCell className="text-right tabular-nums">−{formatVnd(goods - order.total)}</TableCell>
+                </TableRow>
+              )}
+              {order.ship_charge > 0 && (
+                <TableRow>
+                  <TableCell colSpan={3}>Phí ship thu khách</TableCell>
+                  <TableCell className="text-right tabular-nums">{formatVnd(order.ship_charge)}</TableCell>
+                </TableRow>
+              )}
+              {(order.discount_pct > 0 || order.ship_charge > 0) && (
+                <TableRow>
+                  <TableCell colSpan={3} className="font-semibold">Khách trả</TableCell>
+                  <TableCell className="text-right font-semibold tabular-nums">{formatVnd(amountDue(order))}</TableCell>
+                </TableRow>
+              )}
             </TableFooter>
           </Table>
+          {office && (
+            <OrderCharges
+              order={order}
+              customerDiscount={order.customers?.discount_pct ?? 0}
+              discount={can(viewer.role, "customers.discount")}
+              ship={can(viewer.role, "orders.ship_charge")}
+            />
+          )}
         </Section>
 
         <div className={office ? "grid gap-4 lg:grid-cols-2" : "grid gap-4"}>
@@ -403,7 +431,7 @@ export async function OrderDetail({
                     <OrderBadge status={h.status} />
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
-                    {formatVnd(h.total)}
+                    {formatVnd(amountDue(h))}
                   </TableCell>
                   <TableCell className="text-xs text-muted-foreground">
                     {h.payment_status === "paid" ? "Đã trả" : "Chưa trả"}

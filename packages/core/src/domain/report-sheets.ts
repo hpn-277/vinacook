@@ -6,6 +6,10 @@ import { formatDate } from "./time";
 
 const col = (header: string, kind: Column["kind"], width?: number): Column => ({ header, kind, width });
 
+const kgText = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 3 });
+/** "Bún tươi Cây 5 kg × 2 (10 kg); Phở tươi Kg × 1 (28,75 kg)": what an output invoice lists, in one cell. */
+const goods = (items: Report["orders"][number]["items"]) => items.map((i) => `${i.product} ${i.pack} × ${i.qty} (${kgText.format(i.kg)} kg)`).join("; ") || null;
+
 /** The Excel export of a report: Đơn hàng, Chi tiết hàng, Theo sản phẩm, Chi phí, Tổng hợp. */
 export function reportSheets(r: Report): Sheet[] {
   const live = r.orders.filter((o) => o.status !== "cancelled");
@@ -25,7 +29,6 @@ export function reportSheets(r: Report): Sheet[] {
       col("NVKD", "text"),
       col("Người tạo", "text", 24),
       col("Tài xế", "text"),
-      col("Hãng ship ngoài", "text", 16),
       col("Phí ship ngoài", "int"),
       col("Thanh toán", "text", 12),
       col("Ngày thu", "date"),
@@ -33,7 +36,12 @@ export function reportSheets(r: Report): Sheet[] {
       col("MST", "text", 16),
       col("Địa chỉ hoá đơn", "text", 40),
       col("Email hoá đơn", "text", 26),
+      col("Hàng hoá", "text", 48),
+      col("Tổng kg", "kg"),
       col("Tổng tiền", "int"),
+      col("Chiết khấu %", "int", 10),
+      col("Phí ship thu khách", "int"),
+      col("Khách trả", "int"),
       col("Ghi chú", "text", 30),
       col("Người huỷ", "text"),
     ],
@@ -48,7 +56,6 @@ export function reportSheets(r: Report): Sheet[] {
       o.sale,
       o.creator,
       o.driver,
-      o.shipments.at(-1)?.carrier ?? null,
       o.shipments.length ? shipFee(o) : null,
       o.paid ? "Đã thu" : "Chưa thu",
       o.paidOn,
@@ -56,7 +63,12 @@ export function reportSheets(r: Report): Sheet[] {
       o.invoice?.taxId ?? null,
       o.invoice?.address ?? null,
       o.invoice?.email ?? null,
+      goods(o.items),
+      o.items.reduce((sum, i) => sum + i.kg, 0),
       o.total,
+      o.discountPct || null,
+      o.shipCharge || null,
+      o.total + o.shipCharge,
       o.note,
       o.cancelledBy,
     ]),
@@ -64,8 +76,22 @@ export function reportSheets(r: Report): Sheet[] {
 
   const items: Sheet = {
     name: "Chi tiết hàng",
-    columns: [col("Mã đơn", "text", 12), col("Ngày giao", "date"), col("Sản phẩm", "text", 28), col("Quy cách", "text", 16), col("Số lượng", "int", 10), col("Kg", "kg"), col("Giá/kg", "int"), col("Thành tiền", "int")],
-    rows: live.flatMap((o) => o.items.map((i) => [o.code, o.deliveryDate, i.product, i.pack, i.qty, i.kg, i.pricePerKg, i.total])),
+    columns: [
+      col("Mã đơn", "text", 12),
+      col("Ngày giao", "date"),
+      col("Khách hàng", "text", 24),
+      col("Hoá đơn", "text", 30),
+      col("MST", "text", 16),
+      col("Sản phẩm", "text", 28),
+      col("Quy cách", "text", 16),
+      col("Số lượng", "int", 10),
+      col("Kg", "kg"),
+      col("Giá/kg", "int"),
+      col("Thành tiền", "int"),
+    ],
+    rows: live.flatMap((o) =>
+      o.items.map((i) => [o.code, o.deliveryDate, o.customer, o.invoice?.company ?? WALK_IN, o.invoice?.taxId ?? null, i.product, i.pack, i.qty, i.kg, i.pricePerKg, i.total]),
+    ),
   };
 
   const products: Sheet = {

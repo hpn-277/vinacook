@@ -4,6 +4,7 @@ import { db, type Enums, type Tables } from "./db";
 import type { CatalogProduct } from "./domain/catalog";
 import type { Destination } from "./domain/destination";
 import type { InvoiceInfo } from "./domain/invoice";
+import { amountDue, formatVnd } from "./domain/money";
 import { priceLines } from "./domain/pricing";
 import { defaultDeliveryHint, deliveryWindow, resolveDeliveryDate, type DeliveryWindow } from "./domain/delivery-date";
 import { localDate, productionDate } from "./domain/time";
@@ -60,6 +61,8 @@ type PlaceOrderInput = {
   createdBy: Enums<"order_creator">;
   createdByStaffId: number | null;
   claimSaleId: number | null;
+  /** Phí ship thu khách; the shop sends 0 ("Đơn hàng chưa bao gồm phí vận chuyển"). */
+  shipCharge: number;
 };
 
 const placedOrder = z.object({
@@ -68,10 +71,18 @@ const placedOrder = z.object({
   production_date: z.string(),
   delivery_date: z.string(),
   total: z.number(),
+  discount_pct: z.number(),
+  ship_charge: z.number(),
   sale_id: z.number().nullable(),
   claimed_by_other: z.boolean(),
 });
 export type PlacedOrder = z.infer<typeof placedOrder>;
+
+/** "Tổng 900.000đ (chiết khấu 10%) + ship 30.000đ = 930.000đ": the amount line of an order's confirmation. */
+export function amountLine(o: { total: number; discount_pct: number; ship_charge: number }): string {
+  const goods = `Tổng ${formatVnd(o.total)}${o.discount_pct ? ` (đã chiết khấu ${o.discount_pct}%)` : ""}`;
+  return o.ship_charge ? `${goods} + ship ${formatVnd(o.ship_charge)} = ${formatVnd(amountDue(o))}` : goods;
+}
 
 /** Prices the order server-side from the catalog; clients only ever send pack ids and quantities. */
 export async function placeOrder(input: PlaceOrderInput): Promise<PlacedOrder> {
@@ -116,6 +127,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlacedOrder> {
       p_created_by: input.createdBy,
       p_created_by_staff_id: input.createdByStaffId ?? undefined,
       p_claim_sale_id: input.claimSaleId ?? undefined,
+      p_ship_charge: input.shipCharge,
     }),
   );
   return placedOrder.parse(result);

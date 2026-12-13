@@ -20,7 +20,7 @@ export default function ForgotPassword() {
   const [shown, setShown] = useState(false);
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(0);
   const [email, setEmail] = useState("");
   const reset = useAction(() => api.auth["forgot-password"].$post({ json: { email: email.trim() } }));
   const { session } = useSession();

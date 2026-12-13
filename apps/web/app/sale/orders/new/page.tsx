@@ -36,7 +36,7 @@ export default async function NewStaffOrderPage({ searchParams }: PageProps<"/sa
           )}
         </p>
       )}
-      <StaffOrderForm catalog={catalog} key={phone}>
+      <StaffOrderForm catalog={catalog} discountPct={found?.discountPct ?? 0} key={phone}>
         <Card>
           <CardContent>
             <FieldGroup className="gap-4">

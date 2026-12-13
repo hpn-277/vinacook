@@ -1,6 +1,6 @@
 import { unwrap } from "../action";
 import { db } from "../db";
-import { driverOutput, periodDates, saleKpis, type ReportPeriod } from "../domain/kpi";
+import { driverOutput, newCustomerBonusDate, periodDates, saleKpis, type ReportPeriod } from "../domain/kpi";
 import { formatDestination } from "../domain/destination";
 import { invoiceFromColumns } from "../domain/invoice";
 import { PURCHASE_INVOICE_KIND_LABEL } from "../domain/purchase-invoice";
@@ -42,17 +42,21 @@ export async function saleKpiReport(month: string) {
     db().from("staff").select("id, name, ref_code, commission_pct").eq("role", "sale").eq("active", true).order("ref_code").then(unwrap),
     db().from("orders").select("sale_id, total").eq("status", "delivered").not("sale_id", "is", null).gte("delivered_at", at(from)).lt("delivered_at", at(to)).then(unwrap),
     db().from("orders").select("sale_id, status, fail_reason").not("sale_id", "is", null).gte("production_date", from).lt("production_date", to).then(unwrap),
-    db().from("customers").select("sale_id, orders(production_date, status)").not("sale_id", "is", null).then(unwrap),
+    db().from("customers").select("sale_id, orders(production_date, status, total, payment_status, delivered_at, paid_at)").not("sale_id", "is", null).then(unwrap),
   ]);
   const firstOrders = customers.flatMap((c) => {
     const first = c.orders.filter((o) => o.status !== "cancelled").map((o) => o.production_date).sort()[0];
     return first ? [{ sale_id: c.sale_id, first_order: first as IsoDate }] : [];
   });
-  const kpis = saleKpis(sales, { delivered, produced, firstOrders, from, to });
+  const bonuses = customers.flatMap((c) => {
+    const earned = newCustomerBonusDate(c.orders);
+    return earned ? [{ sale_id: c.sale_id, earned }] : [];
+  });
+  const kpis = saleKpis(sales, { delivered, produced, firstOrders, bonuses, from, to });
   return sales.map((s, i) => ({ ...s, ...kpis[i] }));
 }
 
-const ORDER_SELECT = `code, created_at, delivery_date, status, phone, country, region, district, postcode, address, company, note, total, payment_status, paid_at,
+const ORDER_SELECT = `code, created_at, delivery_date, status, phone, country, region, district, postcode, address, company, note, total, discount_pct, ship_charge, payment_status, paid_at,
   created_by, cancelled_by, invoice_company, invoice_tax_id, invoice_address, invoice_email, customers(name),
   sale:staff!orders_sale_id_fkey(name), driver:staff!orders_driver_id_fkey(name), creator:staff!orders_created_by_staff_id_fkey(name),
   canceller:staff!orders_cancelled_by_staff_id_fkey(name), order_items(pack_name, pack_qty, qty_kg, price_per_kg, line_total, products(name)),
@@ -105,6 +109,8 @@ export async function salesReport(range: ReportRange): Promise<Report> {
       paidOn: o.paid_at ? localDay(o.paid_at) : null,
       invoice: invoiceFromColumns({ company: o.invoice_company, taxId: o.invoice_tax_id, address: o.invoice_address, email: o.invoice_email }),
       total: o.total,
+      discountPct: o.discount_pct,
+      shipCharge: o.ship_charge,
       note: o.note,
       cancelledBy: cancelledBy(o),
       items: o.order_items.map((i) => ({ product: i.products?.name ?? "?", pack: i.pack_name, qty: i.pack_qty, kg: Number(i.qty_kg), pricePerKg: i.price_per_kg, total: i.line_total })),

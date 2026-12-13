@@ -12,6 +12,10 @@ export type AdminOrder = {
   ship_carrier: string | null;
   payment_status: "paid" | "unpaid";
   total: number;
+  /** Chiết khấu %, already taken off total. */
+  discount_pct: number;
+  /** Phí ship thu khách, on top of total. */
+  ship_charge: number;
   phone: string;
   country: Country;
   region: string;
@@ -43,7 +47,7 @@ export type AdminOrder = {
 };
 
 export const ADMIN_ORDER_SELECT =
-  "id, code, status, review_note, ship_carrier, payment_status, total, phone, country, region, district, postcode, address, company, invoice_company, note, fail_reason, return_reason, returner:staff!orders_returned_by_fkey(name), departed_at, production_date, delivery_date, created_at, customers(name), sale:staff!orders_sale_id_fkey(name), driver:staff!orders_driver_id_fkey(id, name), order_items(id, pack_name, pack_qty, qty_kg, price_per_kg, line_total, products(name))";
+  "id, code, status, review_note, ship_carrier, payment_status, total, discount_pct, ship_charge, phone, country, region, district, postcode, address, company, invoice_company, note, fail_reason, return_reason, returner:staff!orders_returned_by_fkey(name), departed_at, production_date, delivery_date, created_at, customers(name), sale:staff!orders_sale_id_fkey(name), driver:staff!orders_driver_id_fkey(id, name), order_items(id, pack_name, pack_qty, qty_kg, price_per_kg, line_total, products(name))";
 
 export function OrderActions({ order, moves, size }: { order: AdminOrder; moves: readonly OrderStatus[]; size?: "sm" }) {
   return moves.map((to) => (

@@ -10,6 +10,7 @@ import type { Database } from "@noodle/core/database.types";
 import { formatVnd } from "@noodle/core/domain/money";
 import { JOB_TRANSITIONS, ORDER_TRANSITIONS } from "@noodle/core/domain/status";
 import { addDays, type IsoDate } from "@noodle/core/domain/time";
+import { pickWard } from "./ward";
 
 const env = Object.fromEntries(
   readFileSync(".env.local", "utf8")
@@ -106,7 +107,7 @@ async function customerCheckout(page: Page, items: Record<string, number>, info:
   await page.getByLabel("Họ tên").fill(info.name);
   await page.getByLabel("Số điện thoại").fill(info.phone);
   await page.getByLabel("Địa chỉ").fill(info.address);
-  await page.getByLabel("Phường/Xã").selectOption(info.district);
+  await pickWard(page, info.district);
   await page.getByRole("button", { name: "Xác nhận đặt hàng" }).click();
   const text = await page.getByRole("status").innerText();
   const code = /DH\d{6}/.exec(text)?.[0];
@@ -434,19 +435,18 @@ async function main() {
     await until(() => orderStatus(B), (s) => s === "ready", "B back to ready");
     eq([(await order(B)).driver_id, (await order(B)).departed_at], [null, null], "B driver and departure cleared for re-dispatch");
 
-    step("manager sees orders, overview and staff read-only, but may mark payment");
+    step("manager sees orders, overview and staff read-only, and cannot mark payment");
     const mgr = await login(browser, "manager@local");
     eq(new URL(mgr.page.url()).pathname, "/admin/orders", "manager lands on today's orders");
     eq(await mgr.page.locator("aside nav a").allInnerTexts(), ["Đơn hàng", "Tổng quan", "Nhân viên"], "manager nav has only the read-only pages");
     await mgr.page.goto(`${BASE}/admin/orders?date=${D}`);
     const mgrRowA = mgr.page.locator(`[data-order-code="${A}"]`);
     assert((await mgrRowA.innerText()).includes("Chưa trả"), "manager sees A unpaid");
-    await mgrRowA.getByRole("button", { name: `Thao tác ${A}` }).click();
-    eq(await mgr.page.getByRole("menuitem").allInnerTexts(), ["Đã thu"], "manager's row menu only marks paid");
-    await mgr.page.keyboard.press("Escape");
+    eq(await mgrRowA.getByRole("button", { name: `Thao tác ${A}` }).count(), 0, "manager has no row menu: no moves, payment is the admin's");
     eq(await mgr.page.getByTestId("dispatch-bar").count(), 0, "no dispatch bar for the manager");
     eq(await mgr.page.getByRole("link", { name: /Gửi đơn cho xưởng|Xem hàng đã đặt xưởng/ }).count(), 0, "no production link for the manager");
     await mgr.page.goto(`${BASE}/admin/orders/${A}`);
+    eq(await mgr.page.getByTestId("payment-panel").getByRole("button", { name: "Xác nhận đã thu" }).count(), 0, "manager cannot mark A paid");
     await mgr.page.goto(`${BASE}/admin/staff`);
     eq(await mgr.page.locator("main").getByRole("button").count(), 0, "staff page has no create, edit or resend for the manager");
     await mgr.page.goto(`${BASE}/admin/products`);
@@ -473,7 +473,7 @@ async function main() {
     const expected = Math.round((a0.total * 5) / 100);
     await s1.page.reload();
     eq(await s1.page.getByTestId("sale-commission").innerText(), formatVnd(expected), "sale1 commission = 5% of delivered A only");
-    assert((await s1.page.getByTestId("ref-link").innerText()).endsWith("/r/NVKD01"), "sale1 sees own ref link");
+    assert((await s1.page.getByTestId("ref-qr").getAttribute("data-link"))?.endsWith("/r/NVKD01"), "sale1 sees own ref QR code");
 
     step("customer lookup by phone");
     await customer.page.goto(`${BASE}/orders?phone=0909111222`);

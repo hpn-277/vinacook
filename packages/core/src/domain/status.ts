@@ -99,6 +99,9 @@ export function orderMoves(role: StaffRole, from: OrderStatus): readonly OrderSt
 export const SELF_CANCELLABLE = ["pending_review", "placed"] as const satisfies readonly OrderStatus[];
 export const selfCancellable = (status: OrderStatus) => (SELF_CANCELLABLE as readonly OrderStatus[]).includes(status);
 
+/** The goods have left the warehouse: the order list marks these yellow so nobody dispatches them again. */
+export const orderLeft = (status: OrderStatus) => status === "out_for_delivery" || status === "delivered";
+
 /** Phone and address can be corrected until the order is delivered or cancelled. */
 export const CONTACT_EDITABLE = (status: OrderStatus) => status !== "delivered" && status !== "cancelled";
 

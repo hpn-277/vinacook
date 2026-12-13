@@ -2,6 +2,7 @@ import { unwrap } from "../action";
 import { db } from "../db";
 import { formatDestination, HCMC, type Country, type Destination } from "../domain/destination";
 import { invoiceFromColumns } from "../domain/invoice";
+import { NEW_CUSTOMER_BONUS, newCustomerBonusDate, periodDates } from "../domain/kpi";
 import { localDate, parseIsoDate, type IsoDate } from "../domain/time";
 import { deliveryOptions, loadCatalog } from "../orders";
 import { monthRange, today } from "../period";
@@ -10,7 +11,7 @@ import { monthRange, today } from "../period";
 export const monthParam = (raw: unknown): string => (typeof raw === "string" && parseIsoDate(`${raw}-01`)?.slice(0, 7)) || today().slice(0, 7);
 
 const SALE_ORDER_SELECT =
-  "id, code, production_date, delivery_date, status, ship_carrier, total, payment_status, departed_at, phone, country, region, district, postcode, address, company, note, created_at, customers(name, phone), driver:staff!orders_driver_id_fkey(name, phone), order_items(id, pack_name, pack_qty, qty_kg, products(name))";
+  "id, code, production_date, delivery_date, status, ship_carrier, total, discount_pct, ship_charge, payment_status, departed_at, phone, country, region, district, postcode, address, company, note, created_at, customers(name, phone), driver:staff!orders_driver_id_fkey(name, phone), order_items(id, pack_name, pack_qty, qty_kg, products(name))";
 
 /** The sale's orders for one production day (default today), every status, newest first. */
 export async function saleDayOrders(saleId: number, date: string = today()) {
@@ -20,6 +21,23 @@ export async function saleDayOrders(saleId: number, date: string = today()) {
       .select(SALE_ORDER_SELECT)
       .eq("sale_id", saleId)
       .eq("production_date", date)
+      .order("created_at", { ascending: false })
+      .order("id", { referencedTable: "order_items" }),
+  );
+}
+
+/** The sale's orders with a production date in the month, every status, newest production day first. */
+export async function saleMonthOrders(saleId: number, month: string) {
+  const from = `${month}-01` as IsoDate;
+  const { to } = periodDates({ kind: "month", month });
+  return unwrap(
+    await db()
+      .from("orders")
+      .select(SALE_ORDER_SELECT)
+      .eq("sale_id", saleId)
+      .gte("production_date", from)
+      .lt("production_date", to)
+      .order("production_date", { ascending: false })
       .order("created_at", { ascending: false })
       .order("id", { referencedTable: "order_items" }),
   );
@@ -58,7 +76,7 @@ export async function saleMonthReport(sale: { id: number; commission_pct: number
       .then(unwrap),
     db()
       .from("customers")
-      .select("id, name, phone, default_district, orders(code, status, total, production_date, delivered_at)")
+      .select("id, name, phone, default_district, orders(code, status, total, production_date, delivered_at, payment_status, paid_at)")
       .eq("sale_id", sale.id)
       .order("name")
       .then(unwrap),
@@ -90,6 +108,7 @@ export async function saleMonthReport(sale: { id: number; commission_pct: number
         lifetimeOrders: live.length,
         last: dates.at(-1) ?? null,
         isNew: dates[0]?.startsWith(month) ?? false,
+        bonus: newCustomerBonusDate(c.orders)?.startsWith(month) ?? false,
       };
     })
     .sort((a, b) => b.monthSales - a.monthSales || a.name.localeCompare(b.name, "vi"));
@@ -103,6 +122,8 @@ export async function saleMonthReport(sale: { id: number; commission_pct: number
     days: [...days.values()],
     customers: customerRows,
     newCustomers: customerRows.filter((c) => c.isNew).length,
+    bonusCustomers: customerRows.filter((c) => c.bonus).length,
+    bonus: customerRows.filter((c) => c.bonus).length * NEW_CUSTOMER_BONUS,
   };
 }
 
@@ -138,7 +159,7 @@ export const normalizePhone = (raw: unknown) => (typeof raw === "string" ? raw.r
 /** A phone's existing customer, and whether it is credited to a sale other than `meId`. */
 export async function customerLookup(phone: string, meId: number) {
   if (!phone) return null;
-  const { data } = await db().from("customers").select("name, phone, default_address, default_district, default_country, default_region, default_postcode, company, default_invoice_company, default_invoice_tax_id, default_invoice_address, default_invoice_email, sale_id, staff(name)").eq("phone", phone).maybeSingle();
+  const { data } = await db().from("customers").select("name, phone, default_address, default_district, default_country, default_region, default_postcode, company, default_invoice_company, default_invoice_tax_id, default_invoice_address, default_invoice_email, discount_pct, sale_id, staff(name)").eq("phone", phone).maybeSingle();
   if (!data) return { found: null, ownedByOther: false, ownerName: null };
   return {
     found: {
@@ -158,6 +179,8 @@ export async function customerLookup(phone: string, meId: number) {
         address: data.default_invoice_address,
         email: data.default_invoice_email,
       }),
+      /** Chiết khấu % the office set for this customer; their new orders get it. */
+      discountPct: data.discount_pct,
     },
     ownedByOther: data.sale_id != null && data.sale_id !== meId,
     ownerName: data.staff?.name ?? null,

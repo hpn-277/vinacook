@@ -1,4 +1,5 @@
 import { Text, View } from "react-native";
+import { NEW_CUSTOMER_BONUS } from "@noodle/core/domain/kpi";
 import { formatVnd } from "@noodle/core/domain/money";
 import type { SaleMonth } from "@noodle/core/queries/sale";
 import { Body, Card, Heading, Muted, Row, colors } from "@/components/ui";
@@ -11,6 +12,12 @@ export function MonthReport({ report: r }: { report: SaleMonth }) {
     { label: "Đơn đã giao", value: String(r.orders), note: `Trong tháng ${r.month}`, testID: "sale-delivered" },
     { label: "Doanh số đã giao", value: formatVnd(r.sales), note: `${r.days.length} ngày có đơn giao`, testID: "sale-sales" },
     { label: `Hoa hồng (${r.pct}%)`, value: formatVnd(r.commission), note: "Tính trên đơn đã giao", testID: "sale-commission" },
+    {
+      label: "Thưởng khách mới",
+      value: formatVnd(r.bonus),
+      note: `${r.bonusCustomers} khách × ${formatVnd(NEW_CUSTOMER_BONUS)}: đơn giao đầu tiên trên ${formatVnd(NEW_CUSTOMER_BONUS)}, đã thu tiền`,
+      testID: "sale-bonus",
+    },
     { label: "Khách hàng", value: String(r.customers.length), note: `${r.newCustomers} khách có đơn đầu tiên trong tháng`, testID: "sale-customers" },
   ];
   return (

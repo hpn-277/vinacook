@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AutoSubmitForm } from "@/components/AutoSubmitForm";
 import { deliveryArea } from "@noodle/core/domain/destination";
 import { ActionForm } from "@/components/ActionForm";
 import { ADMIN_ORDER_SELECT, type AdminOrder } from "@/components/AdminOrderCard";
@@ -53,15 +54,12 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
           ‹ Tổng quan tháng {date.slice(0, 7)}
         </Link>
         <span data-testid="day-delivery">Giao sáng {formatDate(addDays(date, 1))}</span>
-        <form className="ml-auto flex items-center gap-2">
+        <AutoSubmitForm action="/admin/orders" className="ml-auto flex items-center gap-2">
           <label htmlFor="delivery-filter" className="text-muted-foreground">
             Xem theo ngày giao
           </label>
           <Input id="delivery-filter" name="delivery" type="date" defaultValue={addDays(date, 1)} className="h-8 w-auto" />
-          <Button size="sm" variant="outline">
-            Xem
-          </Button>
-        </form>
+        </AutoSubmitForm>
       </div>
       <div className="mb-3 flex flex-wrap gap-2">
         {ORDER_STATUSES.filter((s) => counts.get(s)).map((s) => (
